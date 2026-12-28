@@ -16,6 +16,7 @@ const SHOWN: readonly [PresetName, ThreadName][] = [
   ['willowHero', 'marigold'], ['willowSide', 'silver'], ['alponaBig', 'rice'], ['alponaSmall', 'vermilion'],
   ['peony', 'pink'], ['pistil', 'marigold'], ['palm', 'green'], ['ringed', 'green'],
   ['crossette', 'teal'], ['jonaki', 'silver'], ['wordBurst', 'marigold'], ['count', 'vermilion'],
+  ['curtain', 'marigold'],
 ];
 
 export function runGallery(canvas: HTMLCanvasElement): void {

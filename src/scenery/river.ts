@@ -3,7 +3,7 @@ import type { Layer } from '../core/contracts';
 import { NIGHT } from './palette';
 import { createProgram, FULLSCREEN_VERT, type Program } from '../gl/program';
 import { FOV } from '../film/layout';
-import { waterNdc } from './common';
+import { fireworkLight, waterNdc } from './common';
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -94,7 +94,7 @@ export function createRiver(): Layer {
       waterNdc(frame.camera.viewProj, frame.waterline, line);
       // still water until the needle touches it
       const touched = Math.max(0, Math.min(1, (t - 3) / 4));
-      const w = frame.worldLight.color;
+      const w = fireworkLight(frame);
       program.use();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, frame.reflection);

@@ -41,7 +41,7 @@ export const exposure = (t: number): number => sample(EXPOSURE, t);
 
 // all light fades out at 29.3 and returns with the break
 const SCENERY = track([[0, 1], [29.0, 1], [29.6, 0.18], [30.0, 0.18], [30.5, 1], [52, 1], [53, 0], [60, 0]]);
-const DHAKA = track([[0, 1], [39.2, 1], [40.4, 0.12], [46.4, 0.12], [47.2, 1], [60, 1]]);
+const DHAKA = track([[0, 1], [39.2, 1], [40.4, 0.12], [46.4, 0.12], [47.2, 1], [49, 0.65], [60, 0.65]]);
 const TOWER = track([[39.4, 0], [39.5, 1], [47.2, 1], [47.6, 0]]);
 const FIREWORKS = track([[0, 1], [52, 1], [53, 0], [60, 0]]);
 

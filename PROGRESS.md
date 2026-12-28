@@ -1,7 +1,7 @@
 # Progress
 
-- [x] Stage 1: foundation, contracts, HDR + bloom, star shader, one willow (art-critic review running)
-- [ ] Stage 2: fireworks, scenery, textile, sound/interface agents
-- [ ] Stage 3: assemble nine scenes, stills
-- [ ] Stage 4: art-critic, qa, performance-export; fix rounds (max 3)
+- [x] Stage 1: foundation, contracts, HDR + bloom, star shader, first willow
+- [x] Stage 2: four build agents done
+- [x] Stage 3: assembled; stills in stills/asm
+- [ ] Stage 4: round 1 of art-critic, qa, performance-export running
 - [ ] Stage 5: deploy (`happy-new-year-2027`), then 4K export

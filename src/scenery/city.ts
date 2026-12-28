@@ -5,7 +5,7 @@ import type { Frame, Layer } from '../core/contracts';
 import { clamp, sample, smoothstep, track } from '../core/ease';
 import { mulberry32 } from '../core/rng';
 import { createStitchSet, type StitchLine, type StitchSet } from '../gl/stitch';
-import { createSprites, light, litStyle, MARIGOLD, WINDOW, type SpriteStyle, type Sprites } from './common';
+import { createSprites, lanternHush, light, litStyle, MARIGOLD, WINDOW, type SpriteStyle, type Sprites } from './common';
 import { domedHouse, dotRoofs, farTowers, manzil, town, type Block } from './cityShapes';
 
 /** where the sewing needle is (landscape x) at each time */
@@ -71,9 +71,9 @@ export function createCity(): { farTowers: Layer; skyline: Layer } {
     },
     draw(frame) {
       const level = frame.levels.scenery;
-      const dhaka = level * frame.levels.dhaka;
+      const dhaka = level * frame.levels.dhaka * lanternHush(frame.t);
       if (dhaka > 0.001) {
-        light(farStyle, MARIGOLD.main, frame, 0.07 * dhaka, 0.25);
+        light(farStyle, MARIGOLD.main, frame, 0.07 * dhaka, 0.1);
         farStyle.model = place(frame, 0);
         farStyle.clipWater = false;
         far.draw(frame, farStyle);
@@ -103,7 +103,7 @@ export function createCity(): { farTowers: Layer; skyline: Layer } {
     },
     draw(frame) {
       const t = frame.t;
-      const level = frame.levels.scenery * frame.levels.dhaka;
+      const level = frame.levels.scenery * frame.levels.dhaka * lanternHush(t);
       if (level <= 0.001 || t < 6.3) return;
       // the palace steps out of the tower's way
       const aside = -17 * smoothstep(39.2, 40.6, clamp(t, 0, 60)) * (1 - smoothstep(46.4, 47.3, t));

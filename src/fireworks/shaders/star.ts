@@ -13,7 +13,10 @@ uniform vec3  uCenter;                   // burst point
 uniform float uAge, uLife, uDrag, uGravity, uTail, uWidth, uStitch;
 uniform float uSplit;                    // crossette: split time as a fraction of life; 0 = never
 uniform vec2  uVScale;                   // stretches the launch velocity (comets in portrait)
-uniform float uCore;                     // radius within which the threads are dimmed (the curtain); 0 = off
+uniform float uCore;                     // radius within which the threads are dimmed; 0 = off
+uniform float uEmberAt;                  // age at which the shell crumbles into a few falling embers
+uniform float uCurl;                     // sideways bend of the path (comets)
+uniform vec2  uOpen;                     // brightness of a newborn shell, seconds until full
 out float vS; out float vSide; out float vThread; out float vHeat; out float vFade; out float vWorldY; out vec4 vSeed;
 
 // exact solution of  v' = -k v - g  (no integration, no per-frame state)
@@ -27,8 +30,11 @@ vec3 v0;                                 // launch velocity of this star
 vec3 splitPos, childVel;                 // crossette: state of the children
 float splitT;
 vec3 starPos(float t){
-  if (t <= splitT) return flight(uCenter, v0, t);
-  return flight(splitPos, childVel, t - splitT);
+  vec3 p = t <= splitT ? flight(uCenter, v0, t) : flight(splitPos, childVel, t - splitT);
+  float drop = max(t - uEmberAt, 0.0);
+  p.y -= 4.0 * drop * drop;
+  if (uCurl > 0.0) p.x += uCurl * (v0.x / max(length(v0), 1.0) * 1.3 + (aSeed.y - 0.5)) * t * t;
+  return p;
 }
 void main(){
   float life  = uLife * aVel.w;
@@ -52,7 +58,7 @@ void main(){
   vec4 b = uViewProj * vec4(starPos(emitT + 0.02), 1.0);
   vec2 d = (b.xy / b.w - a.xy / a.w) * uResolution;
   vec2 n = length(d) > 1e-4 ? normalize(vec2(-d.y, d.x)) : vec2(0.0, 1.0);
-  float px   = uWidth * uPxScale * mix(1.0, 0.35, s);
+  float px   = uWidth * uPxScale * mix(1.0, 0.35, s) * mix(0.55, 1.0, smoothstep(0.0, 0.5, uAge));
   float wide = max(px, 1.25);                        // never thinner than 1.25 px: no shimmer
   a.xy += n * aRibbon.y * wide / uResolution * 2.0 * a.w;
   gl_Position = a;
@@ -63,12 +69,19 @@ void main(){
   if (emitT > splitT) arc += length(childVel) * (1.0 - exp(-uDrag * (emitT - splitT))) / uDrag;
   vThread = arc / uStitch + aSeed.x;
   vS = s; vSide = aRibbon.y; vSeed = aSeed; vWorldY = here.y;
-  vHeat = exp(-emitT * 5.5);                         // white-hot at the break, coloured after
+  vHeat = 0.3 * exp(-uAge * 8.0);                    // only a breath of heat: the break keeps its thread colour
   if (emitT > splitT) vHeat = 0.8 * exp(-(emitT - splitT) * 7.0);
   float x = clamp(uAge / life, 0.0, 1.0);
   vFade = (1.0 - smoothstep(0.62, 1.0, x)) * step(0.0, uAge) * (px / wide) * shown;
   // where a thousand threads converge, dim them: the middle of the curtain must stay gold, not white
-  if (uCore > 0.0) vFade *= mix(0.12, 1.0, smoothstep(0.0, uCore, length(here - uCenter)));
+  if (uCore > 0.0) vFade *= mix(0.1, 1.0, smoothstep(0.0, uCore, length(here - uCenter)));
+  // a newborn shell is as dim as it is small
+  vFade *= mix(0.45, 1.0, smoothstep(0.0, 0.35, uAge));
+  // at the break only some threads are lit, so it reads as separate rays opening, not as a ball of light
+  vFade *= mix(aSeed.w < 0.14 ? 2.0 : 0.04, 1.0, smoothstep(0.1, uOpen.y * 0.75, uAge));
+  // crumbling: most stars go out, a few stay on as brighter embers
+  float crumble = smoothstep(0.0, 0.8, uAge - uEmberAt);
+  vFade *= aSeed.z < 0.09 ? 1.0 + 0.8 * crumble : 1.0 - crumble;
 }`;
 
 export const STAR_FRAG = `#version 300 es
@@ -89,9 +102,9 @@ void main(){
   float tail = pow(max(1.0 - vS, 0.0), 1.6);       // max() is essential: pow(negative) = NaN = black squares
   float head = exp(-max(vS, 0.0) * 42.0);
   vec3 col = mix(uThread, uEmber, smoothstep(0.15, 0.95, vS));
-  col = mix(col, uHot, clamp(vHeat + head * 0.35, 0.0, 1.0));
+  col = mix(col, uHot, clamp(vHeat + head * 0.25, 0.0, 1.0));
   float tw = mix(1.0, 0.35 + 0.65 * step(0.5, fract(uAge * (6.0 + 5.0 * vSeed.y) + vSeed.z)), uTwinkle);
-  float lum = (tail * dash * 1.5 + head * 2.7) * edge * vFade * tw;
+  float lum = (tail * dash * 1.5 + head * mix(0.9, 2.7, smoothstep(0.0, 0.7, uAge))) * edge * vFade * tw;
   // hundreds of stars overlap at the break: hold them back until they have spread, so gold never burns to white
   float open = mix(uOpen.x, 1.0, smoothstep(0.1, uOpen.y, uAge));
   outColor = vec4(col * lum * uIntensity * open, 1.0);

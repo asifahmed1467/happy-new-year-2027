@@ -10,3 +10,4 @@
 - After art review, tuned within 30%: willowHero 1050 stars, v 37, k 1.05, g 6, tail 2.5, stitch 1.55; bloom 0.065; smaller, dimmer break flash.
 - Willows use uneven star speeds (ragged rim). The sky undoes the tone map so it shows the exact brief colours.
 - Fireworks: wordBurst speed 49 (table 44); portrait word bursts stacked, landscape x scaled 0.9; the 51.0 curtain spread x1.25 with a dimmed centre; jonaki brighter, alponas softer.
+- Round 1 cue changes: the three willows at 51.0 became five `curtain` bursts (three read as three dandelions); peony + pistil moved 44.3 -> 45.9 and jonaki / crossette moved outward so nothing covers the word bursts; the 34.0 willow and 37.9 flower fade early (`fadeBy`); finale shells stay higher and further apart; count shells sit wider (x ±52). These move cue times or places by more than the table's values, on art review.

@@ -5,6 +5,7 @@ import { THREADS } from '../core/colors';
 import { smoothstep } from '../core/ease';
 import { FOV } from '../film/layout';
 import { createStitchSet, type StitchSet, type StitchStyle } from '../gl/stitch';
+import { createDashes, type Dashes } from './dashes';
 import { createEmbers, type Embers } from './embers';
 import { block, stitched } from './text';
 
@@ -13,18 +14,16 @@ const TAN = Math.tan(FOV / 2);
 /** Stitched numerals, 2026, the embers gathering into 2027, and HAPPY NEW YEAR. */
 export function createLettering(): Layer {
   let year: StitchSet;
-  let numerals: StitchSet[] = [];
-  let outlines: StitchSet[] = []; // finer threads either side of each numeral, on their own stitch rhythm
+  let numerals: Dashes;
   let numeralWidths: number[] = [];
   let headline: StitchSet[] = []; // landscape, portrait
   let embers: Embers;
 
   const model = mat4.create();
-  const style = (name: 'marigold' | 'vermilion' | 'rice'): StitchStyle => ({
+  const style = (name: 'marigold' | 'rice'): StitchStyle => ({
     color: THREADS[name].main, hot: THREADS[name].hot, intensity: 1, width: 10, stitch: 1, model, clipWater: false,
   });
   const gold = style('marigold');
-  const red = style('vermilion');
   const rice = style('rice');
 
   /** draw a set given in glyph units: centred at world (x, y), `s` world units per glyph unit */
@@ -44,18 +43,11 @@ export function createLettering(): Layer {
     init(gl) {
       const two = block('2026');
       year = createStitchSet(gl, stitched(two.strokes, [3.15, 4.85], [12, 13.45]));
-      numerals = [];
-      outlines = [];
-      numeralWidths = [];
-      for (let i = 0; i < 10; i++) {
-        const b = block(String(10 - i));
-        const t = 20 + i;
-        const sew: [number, number] = [t, t + 0.26];
-        const unpick: [number, number] | undefined = i < 9 ? [t + 0.76, t + 0.995] : undefined;
-        numerals.push(createStitchSet(gl, stitched(b.strokes, sew, unpick)));
-        outlines.push(createStitchSet(gl, stitched(b.strokes, sew, unpick, [8, -8], 0.7)));
-        numeralWidths.push(b.width);
-      }
+      const blocks = Array.from({ length: 10 }, (_, i) => block(String(10 - i)));
+      numeralWidths = blocks.map((b) => b.width);
+      numerals = createDashes(gl, blocks, blocks.map((_, i) => ({
+        at: 20 + i, sew: 0.26, unpick: i < 9 ? 20.77 + i : 1e9,
+      })));
       headline = [
         createStitchSet(gl, stitched(block('HAPPY NEW YEAR').strokes, [55.2, 56.4])),
         createStitchSet(gl, stitched(
@@ -88,14 +80,11 @@ export function createLettering(): Layer {
       // ten stitches
       if (t >= 20 && t < 29.62) {
         const i = Math.min(9, Math.floor(t - 20));
-        const height = Math.min(halfH * 2 * 0.42, (halfW * 2 * 0.66 * 140) / numeralWidths[i]);
-        const s = height / 140;
+        const height = Math.min(halfH * 2 * 0.357, (halfW * 2 * 0.56 * 140) / numeralWidths[i]);
         const fade = 1 - smoothstep(29.3, 29.6, t);
         const breathe = frame.reducedMotion ? 1 : 1 + 0.035 * (t - 20 - i);
-        const st = i % 2 ? red : gold;
-        const glow = (i % 2 ? 1.25 : 1) * fade;
-        put(frame, numerals[i], st, 0, lookY, s * breathe, glow, 17, 2.1);
-        put(frame, outlines[i], st, 0, lookY, s * breathe, glow, 6, 1.15);
+        numerals.draw(frame, i, i % 2 ? THREADS.vermilion : THREADS.marigold, 0, lookY,
+          (height / 140) * breathe, (i % 2 ? 1.25 : 1) * fade);
       }
 
       if (t > 52) {
@@ -112,8 +101,7 @@ export function createLettering(): Layer {
     },
     dispose() {
       year.dispose();
-      for (const n of numerals) n.dispose();
-      for (const n of outlines) n.dispose();
+      numerals.dispose();
       for (const h of headline) h.dispose();
       embers.dispose();
     },

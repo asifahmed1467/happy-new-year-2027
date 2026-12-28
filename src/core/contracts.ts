@@ -8,7 +8,7 @@ export type ThreadName = 'marigold' | 'vermilion' | 'rice' | 'pink' | 'green' | 
 
 export type PresetName =
   | 'willowHero' | 'willowSide' | 'alponaBig' | 'alponaSmall' | 'peony' | 'pistil'
-  | 'palm' | 'ringed' | 'crossette' | 'jonaki' | 'wordBurst' | 'count';
+  | 'palm' | 'ringed' | 'crossette' | 'jonaki' | 'wordBurst' | 'count' | 'curtain';
 
 /** One firework in the sky. `t` is the BREAK time in seconds; the rocket launches 1.6 s earlier. */
 export interface ShellCue {
@@ -20,6 +20,8 @@ export interface ShellCue {
   seed: number;
   /** false: no rocket (e.g. a pistil that shares its partner's rocket) */
   rocket?: boolean;
+  /** film time by which this shell has faded out completely (clears the sky for the next scene) */
+  fadeBy?: number;
 }
 
 /** One comet fan, launched from a boat. `t` is the launch time. */

@@ -3,7 +3,7 @@ import type { Layer } from '../core/contracts';
 import { NIGHT, RICE_SKY } from './palette';
 import { mulberry32 } from '../core/rng';
 import { createProgram, FULLSCREEN_VERT, type Program } from '../gl/program';
-import { waterNdc } from './common';
+import { fireworkLight, waterNdc } from './common';
 
 const SKY = `#version 300 es
 precision highp float;
@@ -40,7 +40,7 @@ void main(){
     vec2 p = vec2(ndc.x * aspect * 1.6 + uT * 0.012, h * 7.0);
     float n = noise(p) * 0.6 + noise(p * 2.3 + 7.1) * 0.3 + noise(p * 5.1 + 3.3) * 0.1;
     float cloud = band * smoothstep(0.42, 0.85, n);
-    hdr += cloud * uCloud * (uLight * 0.045 + vec3(0.0016, 0.0022, 0.0046));
+    hdr += cloud * uCloud * (uLight * 0.015 + vec3(0.0016, 0.0022, 0.0046));
   }
   outColor = vec4(hdr, 1.0);
 }`;
@@ -120,7 +120,7 @@ export function createSky(): Layer {
     draw(frame) {
       const { width, height, pxScale } = frame.viewport;
       const mirror = frame.pass === 'reflection' ? 1 : 0;
-      const w = frame.worldLight.color;
+      const w = fireworkLight(frame);
       waterNdc(frame.camera.viewProj, frame.waterline, line);
       sky.use();
       gl.uniform3f(sky.u('uTop'), NIGHT.top[0], NIGHT.top[1], NIGHT.top[2]);

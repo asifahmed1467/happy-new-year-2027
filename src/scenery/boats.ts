@@ -8,7 +8,7 @@ import { createStitchSet, type StitchLine, type StitchSet, type Vec3 } from '../
 import { BOATS } from '../film/layout';
 import { citySx, citySy, NEEDLE } from './city';
 import { domedHouse, manzil, town } from './cityShapes';
-import { createSprites, GLOW, light, litStyle, RICE, WOOD, type SpriteStyle, type Sprites } from './common';
+import { createSprites, GLOW, lanternHush, light, litStyle, RICE, WOOD, type SpriteStyle, type Sprites } from './common';
 import { LAMP } from './palette';
 
 const SEWN: [number, number][] = [[8.0, 9.0], [10.7, 11.6], [12.1, 13.0]];
@@ -180,7 +180,7 @@ export function createBoats(): Layer {
       const t = frame.t;
       needle(frame);
       // dimmed while the tower holds the stage
-      const level = frame.levels.scenery * (1 - 0.7 * frame.levels.tower);
+      const level = frame.levels.scenery * (1 - 0.7 * frame.levels.tower) * lanternHush(t);
       if (level <= 0.001 || t < SEWN[0][0]) return;
       const places = frame.viewport.portrait ? BOATS.portrait : BOATS.landscape;
       for (let i = 0; i < 3; i++) {

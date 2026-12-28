@@ -3,7 +3,8 @@
 import type { CometCue, Frame, Layer, PresetName, ShellCue, TapShell, ThreadName } from '../core/contracts';
 import { THREADS } from '../core/colors';
 import { mulberry32 } from '../core/rng';
-import { COMETS, SHELLS } from '../film/cues';
+import { COMETS } from '../film/cues';
+import { smoothstep } from '../core/ease';
 import { BOATS, placeX, placeY, waterline } from '../film/layout';
 import { createProgram, type Program } from '../gl/program';
 import { PRESETS, type Part, type Preset } from './presets';
@@ -20,8 +21,20 @@ const MAX_LIFE = 1.15;
 const SMOKE_SPRITES = 8;
 const SMOKE_LIFE = 5;
 
-// the comet fan: 9 comets from a boat, spread over 70 degrees
-const COMET = { stars: 9, spread: (70 * Math.PI) / 180, v: 55, k: 1, g: 9, life: 2.2, tail: 0.6, stitch: 1.2, width: 4.6, intensity: 2 };
+// the comet fan: 9 comets from a boat, thrown wide, bending outwards and sagging
+const COMET = {
+  stars: 9, spread: (105 * Math.PI) / 180, v: 68, k: 1.5, g: 17, curl: 3.2,
+  life: 2.4, tail: 0.85, stitch: 1.2, width: 3.8, intensity: 1.7,
+};
+/** a shell with `fadeBy` crumbles into embers this long before it, and fades out over the last part */
+const EMBERS_BEFORE = 1.5;
+const FADE = 1.2;
+/** the ember that drops from the last alpona to where the needle starts sewing the tower */
+const EMBER_START = 38.45;
+const EMBER_FALL = 1.1;
+
+const fadeOf = (cue: ShellCue, t: number): number =>
+  cue.fadeBy === undefined ? 1 : 1 - smoothstep(cue.fadeBy - FADE, cue.fadeBy, t);
 
 export interface StarSet {
   /** xyz = velocity, w = life multiplier */
@@ -35,18 +48,9 @@ export interface StarSet {
   tail: number;
 }
 
-/** how many shells of the same kind break together with this one (the three willows of the curtain) */
-function companions(cue: ShellCue, cues: readonly ShellCue[]): number {
-  let n = 0;
-  for (const c of cues) if (c.t === cue.t && c.preset === cue.preset) n++;
-  return Math.max(1, n);
-}
-
 /** landscape: the word fireworks sit a little inwards, so the orbiting camera keeps every letter in frame */
 const centreX = (cue: ShellCue, portrait: boolean): number =>
-  placeX(cue.x, portrait) * (!portrait && cue.preset === 'wordBurst' ? 0.9 : 1);
-/** the curtain: several shells that break together are thrown wider */
-const SPREAD = 1.25;
+  placeX(cue.x, portrait) * (!portrait && cue.preset === 'wordBurst' ? 0.87 : 1);
 /** portrait: the two word fireworks are stacked, so that their words do not run into each other */
 const centreY = (cue: ShellCue, portrait: boolean): number =>
   placeY(cue.y, portrait) + (portrait && cue.preset === 'wordBurst' ? (cue.x < 0 ? 22 : -20) : 0);
@@ -54,9 +58,8 @@ const centreY = (cue: ShellCue, portrait: boolean): number =>
 /** The stars of one shell, as pure data (the textile artist gathers the last willows into 2027 with it). */
 export function shellStars(cue: ShellCue, portrait: boolean): StarSet {
   const p = PRESETS[cue.preset];
-  const spread = companions(cue, SHELLS) > 1 ? SPREAD : 1;
   const r = mulberry32(cue.seed);
-  const sets = p.parts.map((part) => velocities(part, r, spread));
+  const sets = p.parts.map((part) => velocities(part, r));
   const all = new Float32Array(sets.reduce((n, s) => n + s.length, 0));
   sets.reduce((offset, s) => { all.set(s, offset); return offset + s.length; }, 0);
   return {
@@ -71,10 +74,10 @@ export function shellStars(cue: ShellCue, portrait: boolean): StarSet {
   };
 }
 
-function velocities(part: Part, r: () => number, spread: number): Float32Array {
+function velocities(part: Part, r: () => number): Float32Array {
   const list: [number, number, number, number][] = [];
   for (let i = 0; i < part.stars; i++) {
-    const [x, y, z] = part.pattern(i, part.stars, r, part.v * spread);
+    const [x, y, z] = part.pattern(i, part.stars, r, part.v);
     list.push([x, y, z, 0.85 + (MAX_LIFE - 0.85) * r()]);
   }
   // shuffled, so that drawing only the first part (quality tiers) thins the shell evenly
@@ -96,7 +99,7 @@ export function computeWorldLight(
     const p = PRESETS[cue.preset];
     if (age < 0 || age > p.life) continue;
     const c = THREADS[cue.thread].main;
-    const w = (p.light / 900) * p.intensity * 0.45 * Math.min(1, age * 4) * Math.pow(1 - age / p.life, 2);
+    const w = (p.light / 900) * p.intensity * 0.45 * Math.min(1, age * 4) * Math.pow(1 - age / p.life, 2) * fadeOf(cue, t);
     r += c[0] * w; g += c[1] * w; b += c[2] * w;
   }
   for (let i = 0; i < comets.length; i++) {
@@ -112,7 +115,7 @@ export function computeWorldLight(
 interface Stars { vao: WebGLVertexArrayObject; count: number; tail: number }
 /** the GPU side of one shell */
 interface Geometry { stars: Stars[]; word: { vao: WebGLVertexArrayObject; count: number } | null }
-interface Shell { cue: ShellCue; preset: Preset; geo: Geometry; gain: number; together: number }
+interface Shell { cue: ShellCue; preset: Preset; geo: Geometry }
 interface Comet { cue: CometCue; stars: Stars }
 
 export function createFireworks(
@@ -175,7 +178,7 @@ export function createFireworks(
     return { vao, count, tail };
   }
 
-  function geometry(name: PresetName, seed: number, spread: number): Geometry {
+  function geometry(name: PresetName, seed: number): Geometry {
     const p = PRESETS[name];
     const r = mulberry32(seed);
     if (p.word) {
@@ -190,7 +193,7 @@ export function createFireworks(
       return { stars: [], word: { vao, count: data.length / WORD_FLOATS } };
     }
     return {
-      stars: p.parts.map((part, i) => starBuffers(velocities(part, r, spread), seed + i * 7, part.tail, p.split)),
+      stars: p.parts.map((part, i) => starBuffers(velocities(part, r), seed + i * 7, part.tail, p.split)),
       word: null,
     };
   }
@@ -199,8 +202,8 @@ export function createFireworks(
     const r = mulberry32(cue.seed);
     const vel = new Float32Array(COMET.stars * 4);
     for (let i = 0; i < COMET.stars; i++) {
-      const a = (i / (COMET.stars - 1) - 0.5) * COMET.spread + (r() - 0.5) * 0.04;
-      const v = COMET.v * (0.9 + 0.2 * r());
+      const a = (i / (COMET.stars - 1) - 0.5) * COMET.spread + (r() - 0.5) * 0.14;
+      const v = COMET.v * (0.72 + 0.4 * r());
       vel.set([Math.sin(a) * v, Math.cos(a) * v, 0, 0.9 + 0.2 * r()], i * 4);
     }
     return { cue, stars: starBuffers(vel, cue.seed, COMET.tail, 0) };
@@ -208,7 +211,14 @@ export function createFireworks(
 
   // ------------------------------------------------------------------ per frame (no allocation below)
 
-  function setColours(program: Program, thread: ThreadName): void {
+  function setColours(program: Program, thread: ThreadName, curtain = false): void {
+    if (curtain) {
+      // #F2B33D and #B8431F with the blue pressed out, so that overlapping threads stay gold, never beige
+      gl.uniform3f(program.u('uHot'), 1, 0.55, 0.08);
+      gl.uniform3f(program.u('uThread'), 0.89, 0.34, 0.008);
+      gl.uniform3f(program.u('uEmber'), 0.42, 0.045, 0.002);
+      return;
+    }
     const th = THREADS[thread];
     gl.uniform3f(program.u('uHot'), th.hot[0], th.hot[1], th.hot[2]);
     gl.uniform3f(program.u('uThread'), th.main[0], th.main[1], th.main[2]);
@@ -225,11 +235,17 @@ export function createFireworks(
 
   function drawStars(
     frame: Frame, p: Preset, geo: Geometry, thread: ThreadName, x: number, y: number, age: number, gain: number,
-    core = 0,
+    emberAt = 1e6,
   ): void {
-    if (age < 0 || age > p.life * MAX_LIFE || geo.word) return;
+    if (age < 0 || age > p.life * MAX_LIFE || gain <= 0 || geo.word) return;
+    const spread = age + p.lead;
+    // the radius the shell has reached; its newborn centre is dimmed so the break reads as rays, not a disc
+    const radius = (p.parts[0].v / p.k) * (1 - Math.exp(-p.k * spread));
+    const core = p.core * radius * (p.curtain ? 1 : 1 - smoothstep(0.9, 2.2, age));
     gl.uniform3f(star.u('uCenter'), x, y, 0);
-    gl.uniform1f(star.u('uAge'), age);
+    gl.uniform1f(star.u('uAge'), spread);
+    gl.uniform1f(star.u('uEmberAt'), emberAt);
+    gl.uniform1f(star.u('uCurl'), 0);
     gl.uniform1f(star.u('uLife'), p.life);
     gl.uniform1f(star.u('uDrag'), p.k);
     gl.uniform1f(star.u('uGravity'), p.g);
@@ -241,7 +257,7 @@ export function createFireworks(
     gl.uniform2f(star.u('uOpen'), p.openFrom, p.openTime);
     gl.uniform1f(star.u('uTwinkle'), frame.reducedMotion ? 0 : p.twinkle);
     gl.uniform1f(star.u('uIntensity'), p.intensity * gain * frame.levels.fireworks);
-    setColours(star, thread);
+    setColours(star, thread, p.curtain);
     for (let i = 0; i < geo.stars.length; i++) {
       const s = geo.stars[i];
       const each = p.split > 0 ? 4 : 1;
@@ -267,9 +283,11 @@ export function createFireworks(
     gl.uniform1f(star.u('uStitch'), COMET.stitch);
     gl.uniform1f(star.u('uSplit'), 0);
     // portrait: a taller, narrower fan
-    gl.uniform2f(star.u('uVScale'), portrait ? 0.7 : 1, portrait ? 1.5 : 1);
+    gl.uniform2f(star.u('uVScale'), portrait ? 0.7 : 1, portrait ? 1.4 : 1);
     gl.uniform2f(star.u('uOpen'), 0.7, 0.6);
     gl.uniform1f(star.u('uCore'), 0);
+    gl.uniform1f(star.u('uEmberAt'), 1e6);
+    gl.uniform1f(star.u('uCurl'), COMET.curl);
     gl.uniform1f(star.u('uTwinkle'), 0);
     gl.uniform1f(star.u('uIntensity'), COMET.intensity * frame.levels.fireworks);
     gl.uniform1f(star.u('uTail'), c.stars.tail);
@@ -305,21 +323,61 @@ export function createFireworks(
     gl.uniform3f(rocket.u('uTo'), x, centreY(cue, portrait), 0);
     gl.uniform1f(rocket.u('uAge'), age);
     gl.uniform1f(rocket.u('uRise'), RISE);
+    gl.uniform1f(rocket.u('uFall'), 0);
     gl.uniform1f(rocket.u('uSeed'), cue.seed % 100);
-    gl.uniform1f(rocket.u('uIntensity'), 1.1 * frame.levels.fireworks);
+    gl.uniform1f(rocket.u('uIntensity'), frame.levels.fireworks);
     gl.uniform3f(rocket.u('uHot'), th.hot[0], th.hot[1], th.hot[2]);
     gl.uniform3f(rocket.u('uThread'), th.main[0], th.main[1], th.main[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2);
   }
 
+  function drawEmber(frame: Frame, cue: ShellCue): void {
+    const age = frame.t - EMBER_START;
+    if (age < 0 || age > EMBER_FALL + 0.35) return;
+    const th = THREADS.marigold;
+    const portrait = frame.viewport.portrait;
+    gl.uniform3f(rocket.u('uFrom'), centreX(cue, portrait), centreY(cue, portrait), 0);
+    gl.uniform3f(rocket.u('uTo'), 0, waterline(portrait) + 0.6, 0);
+    gl.uniform1f(rocket.u('uAge'), age);
+    gl.uniform1f(rocket.u('uRise'), EMBER_FALL);
+    gl.uniform1f(rocket.u('uFall'), 1);
+    gl.uniform1f(rocket.u('uSeed'), 4);
+    gl.uniform1f(rocket.u('uIntensity'), 3.5 * frame.levels.fireworks);
+    gl.uniform1f(rocket.u('uPxScale'), frame.viewport.pxScale * 2);
+    gl.uniform3f(rocket.u('uHot'), th.hot[0], th.hot[1], th.hot[2]);
+    gl.uniform3f(rocket.u('uThread'), th.main[0], th.main[1], th.main[2]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2);
+    gl.uniform1f(rocket.u('uPxScale'), frame.viewport.pxScale);
+  }
+
+  /** the glowing head of the falling ember (a steady glow, not a flash) */
+  function drawEmberGlow(frame: Frame, cue: ShellCue): void {
+    const age = frame.t - EMBER_START;
+    if (age < 0 || age > EMBER_FALL + 0.35) return;
+    const portrait = frame.viewport.portrait;
+    const u = Math.min(1, age / EMBER_FALL);
+    const from = centreY(cue, portrait);
+    const y = from + (waterline(portrait) + 0.6 - from) * u * u;
+    const k = 1.3 * Math.min(1, age * 4) * (1 - smoothstep(EMBER_FALL, EMBER_FALL + 0.35, age)) * frame.levels.fireworks;
+    gl.uniform3f(flash.u('uCenter'), centreX(cue, portrait) * (1 - u * u), y, 0);
+    gl.uniform1f(flash.u('uRadiusPx'), frame.viewport.height * 0.018);
+    gl.uniform3f(flash.u('uColor'), k, 0.6 * k, 0.18 * k);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
   function drawFlash(frame: Frame, p: Preset, thread: ThreadName, x: number, y: number, age: number, gain: number): void {
-    if (age < 0 || age >= 0.18) return;
+    // the curtain breaks five at once: no flash at all
+    if (age < 0 || age >= 0.18 || p.curtain) return;
     const th = THREADS[thread];
     const a = 1 - age / 0.18;
-    const k = a * a * (p.light > 300 ? 0.7 : 0.35) * gain * frame.levels.fireworks;
+    const big = p.light > 600;
+    const k = a * a * (big ? 0.35 : 0.18) * gain * frame.levels.fireworks;
     gl.uniform3f(flash.u('uCenter'), x, y, 0);
-    gl.uniform1f(flash.u('uRadiusPx'), frame.viewport.height * 0.05);
-    gl.uniform3f(flash.u('uColor'), th.hot[0] * k, th.hot[1] * k * 0.92, th.hot[2] * k * 0.8);
+    gl.uniform1f(flash.u('uRadiusPx'), frame.viewport.height * (big ? 0.04 : p.light > 200 ? 0.022 : 0.014));
+    gl.uniform3f(
+      flash.u('uColor'),
+      (th.hot[0] + th.main[0]) * 0.5 * k, (th.hot[1] + th.main[1]) * 0.5 * k, (th.hot[2] + th.main[2]) * 0.5 * k,
+    );
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -354,19 +412,9 @@ export function createFireworks(
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.bindVertexArray(null);
-      shells = cues.map((cue): Shell => {
-        const together = companions(cue, cues);
-        return {
-          cue,
-          preset: PRESETS[cue.preset],
-          geo: geometry(cue.preset, cue.seed, together > 1 ? SPREAD : 1),
-          // shells that break together share the light, so that gold does not burn to white
-          gain: together > 1 ? 0.85 / Math.sqrt(together) : 1,
-          together,
-        };
-      });
+      shells = cues.map((cue): Shell => ({ cue, preset: PRESETS[cue.preset], geo: geometry(cue.preset, cue.seed) }));
       fans = comets.map(cometBuffers);
-      (Object.keys(PRESETS) as PresetName[]).forEach((name, i) => { tapGeometry[name] = geometry(name, 9000 + i * 13, 1); });
+      (Object.keys(PRESETS) as PresetName[]).forEach((name, i) => { tapGeometry[name] = geometry(name, 9000 + i * 13); });
     },
     draw(frame) {
       const { t } = frame;
@@ -374,15 +422,20 @@ export function createFireworks(
 
       setCamera(rocket, frame);
       gl.bindVertexArray(plain);
-      for (let i = 0; i < shells.length; i++) if (shells[i].cue.rocket !== false) drawRocket(frame, shells[i].cue);
+      for (let i = 0; i < shells.length; i++) {
+        const { cue } = shells[i];
+        if (cue.rocket === false) continue;
+        drawRocket(frame, cue);
+        if (cue.preset === 'alponaBig' && cue.fadeBy !== undefined) drawEmber(frame, cue);
+      }
 
       setCamera(star, frame);
       for (let i = 0; i < shells.length; i++) {
-        const s = shells[i];
-        // portrait squeezes the three curtain willows on top of each other: hold them back further
-        const gain = portrait && s.together > 1 ? s.gain * 0.75 : s.gain;
-        drawStars(frame, s.preset, s.geo, s.cue.thread, centreX(s.cue, portrait), centreY(s.cue, portrait), t - s.cue.t, gain,
-          s.together > 1 ? 16 : 0);
+        const { cue, preset, geo } = shells[i];
+        // portrait squeezes the five curtain shells on top of each other: hold them back further
+        const gain = fadeOf(cue, t) * (portrait && preset.curtain ? 0.6 : 1);
+        drawStars(frame, preset, geo, cue.thread, centreX(cue, portrait), centreY(cue, portrait), t - cue.t, gain,
+          cue.fadeBy === undefined ? 1e6 : cue.fadeBy - EMBERS_BEFORE - cue.t);
       }
       for (let i = 0; i < fans.length; i++) drawComet(frame, fans[i]);
       for (let i = 0; i < tapShells.length; i++) {
@@ -401,14 +454,18 @@ export function createFireworks(
         if (s.t >= 0) drawWord(frame, PRESETS[s.preset], tapGeometry[s.preset], s.thread, s.x, s.y, t - s.t);
       }
 
+      setCamera(flash, frame);
+      gl.bindVertexArray(plain);
+      for (let i = 0; i < shells.length; i++) {
+        const { cue } = shells[i];
+        if (cue.preset === 'alponaBig' && cue.fadeBy !== undefined) drawEmberGlow(frame, cue);
+      }
       if (!frame.reducedMotion) {
-        setCamera(flash, frame);
-        gl.bindVertexArray(plain);
         for (let i = 0; i < shells.length; i++) {
           const s = shells[i];
           if (s.cue.rocket === false) continue; // its partner already flashes
           // the dense finale flashes softer
-          const gain = (s.cue.t >= 47 ? 0.5 : 1) / s.together;
+          const gain = s.cue.t >= 47 ? 0.5 : 1;
           drawFlash(frame, s.preset, s.cue.thread, centreX(s.cue, portrait), centreY(s.cue, portrait), t - s.cue.t, gain);
         }
         for (let i = 0; i < tapShells.length; i++) {
@@ -439,7 +496,7 @@ export function createFireworks(
   let empty: WebGLVertexArrayObject;
 
   function drawSmoke(frame: Frame, p: Preset, thread: ThreadName, seed: number, x: number, y: number, age: number, gain: number): void {
-    if (age <= 0 || age >= SMOKE_LIFE) return;
+    if (age <= 0 || age >= SMOKE_LIFE || gain <= 0) return;
     const th = THREADS[thread];
     // peak opacity 0.06, shared by overlapping sprites
     const a = 0.045 * gain * Math.min(1, p.light / 500) * Math.min(1, age / 0.7)
@@ -471,7 +528,7 @@ export function createFireworks(
       for (let i = 0; i < shells.length; i++) {
         const s = shells[i];
         if (s.cue.rocket === false || s.cue.preset === 'count') continue;
-        drawSmoke(frame, s.preset, s.cue.thread, s.cue.seed, centreX(s.cue, portrait), centreY(s.cue, portrait), frame.t - s.cue.t, s.gain);
+        drawSmoke(frame, s.preset, s.cue.thread, s.cue.seed, centreX(s.cue, portrait), centreY(s.cue, portrait), frame.t - s.cue.t, fadeOf(s.cue, frame.t));
       }
       for (let i = 0; i < tapShells.length; i++) {
         const s = tapShells[i];

@@ -2,6 +2,7 @@
 import type { mat4 } from 'gl-matrix';
 import type { Frame } from '../core/contracts';
 import { linear, THREADS, type Rgb } from '../core/colors';
+import { smoothstep } from '../core/ease';
 import { createProgram, type Program } from '../gl/program';
 import type { StitchStyle } from '../gl/stitch';
 
@@ -17,15 +18,30 @@ export function litStyle(width: number, stitch: number, hot: Rgb = MARIGOLD.hot)
   return { color: [0, 0, 0], hot, intensity: 0, width, stitch };
 }
 
-/** thread colour + a share of the firework light; returns the style for chaining */
-export function light(style: LitStyle, base: Rgb, frame: Frame, intensity: number, share = 0.35): LitStyle {
+const clamped = new Float32Array(3);
+
+/** the firework light, scaled so that no channel passes 0.8: the scenery never competes. Reused array. */
+export function fireworkLight(frame: Frame): Float32Array {
   const w = frame.worldLight.color;
+  const k = Math.min(1, 0.8 / Math.max(w[0], w[1], w[2], 1e-6));
+  clamped[0] = w[0] * k;
+  clamped[1] = w[1] * k;
+  clamped[2] = w[2] * k;
+  return clamped;
+}
+
+/** thread colour + a share of the firework light; returns the style for chaining */
+export function light(style: LitStyle, base: Rgb, frame: Frame, intensity: number, share = 0.12): LitStyle {
+  const w = fireworkLight(frame);
   style.color[0] = base[0] + w[0] * share;
   style.color[1] = base[1] + w[1] * share;
   style.color[2] = base[2] + w[2] * share;
-  style.intensity = intensity * (1 + 0.45 * Math.min(2, w[0] + w[1] + w[2]));
+  style.intensity = intensity * (1 + Math.min(0.15, 0.1 * (w[0] + w[1] + w[2])));
   return style;
 }
+
+/** the city steps back while the twelve lanterns carry the light (1 -> 0.6 -> 1) */
+export const lanternHush = (t: number): number => 1 - 0.4 * smoothstep(13.9, 15.2, t) * (1 - smoothstep(19.6, 20.8, t));
 
 /**
  * The waterline (world y = waterline, z = 0) in clip space: ndcY = out[0] + out[1] * ndcX.

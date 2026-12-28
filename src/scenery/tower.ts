@@ -211,7 +211,7 @@ export function createTower(): Layer {
 
       const on = smoothstep(41.5, 41.8, t) * (1 - smoothstep(46.2, 46.6, t));
       if (on > 0) {
-        beams(frame, h, on * level);
+        beams(frame, h, on * level * (1 - 0.6 * smoothstep(41.75, 42.05, t)));
         glintStyle.scaleX = glintStyle.scaleY = glintStyle.scaleZ = h;
         glintStyle.size = h;
         glintStyle.y = wl;

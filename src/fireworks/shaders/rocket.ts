@@ -5,11 +5,12 @@ layout(location=0) in vec2 aRibbon;
 uniform mat4 uViewProj;
 uniform vec2 uResolution;
 uniform float uPxScale, uAge, uRise, uSeed;   // uAge: seconds since launch
+uniform float uFall;                           // 1: a falling ember (gathers speed) instead of a rocket
 uniform vec3 uFrom, uTo;
 out float vS; out float vSide; out float vThread; out float vAlpha; out float vWorldY;
 vec3 path(float t){
   float u = clamp(t / uRise, 0.0, 1.0);
-  float h = 1.0 - (1.0 - u) * (1.0 - u);
+  float h = mix(1.0 - (1.0 - u) * (1.0 - u), u * u, uFall);
   vec3 p = mix(uFrom, uTo, h);
   p.x += sin(t * 11.0 + uSeed) * 0.35 * (1.0 - u) * u * 4.0;
   return p;
@@ -27,7 +28,7 @@ void main(){
   a.xy += n * aRibbon.y * wide / uResolution * 2.0 * a.w;
   gl_Position = a;
   float u = emit / uRise;
-  vThread = length(uTo - uFrom) * (1.0 - (1.0 - u) * (1.0 - u)) / 0.9;
+  vThread = length(uTo - uFrom) * mix(1.0 - (1.0 - u) * (1.0 - u), u * u, uFall) / 0.9;
   vS = s; vSide = aRibbon.y; vWorldY = here.y;
   vAlpha = (px / wide) * step(0.0, uAge) * (1.0 - smoothstep(uRise, uRise + 0.35, uAge));
 }`;
@@ -44,8 +45,8 @@ void main(){
   float aa = fwidth(vThread) + 0.04;
   float dash = smoothstep(0.0, aa, c) * (1.0 - smoothstep(0.64, 0.64 + aa, c));
   float edge = 1.0 - smoothstep(0.35, 1.0, abs(vSide));
-  float head = exp(-max(vS, 0.0) * 30.0);
+  float head = exp(-max(vS, 0.0) * 70.0);
   float tail = pow(max(1.0 - vS, 0.0), 2.0);
   vec3 col = mix(uThread, uHot, head);
-  outColor = vec4(col * (tail * dash * 0.8 + head * 2.5) * edge * vAlpha * uIntensity, 1.0);
+  outColor = vec4(col * (tail * dash * 0.8 + head * 1.5) * edge * vAlpha * uIntensity, 1.0);
 }`;

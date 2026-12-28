@@ -3,7 +3,7 @@
 export const WORD_VERT = `#version 300 es
 precision highp float;
 layout(location=0) in vec4 aSeg;         // velocity at both ends: ax, ay, bx, by
-layout(location=1) in vec3 aData;        // arc length at A and at B (velocity units), brightness weight
+layout(location=1) in vec4 aData;        // arc length at A and at B (velocity units), brightness weight, sag
 uniform mat4 uViewProj;
 uniform vec2 uResolution;
 uniform float uPxScale, uWidth, uStitch, uAge, uDrag, uGravity;
@@ -13,7 +13,7 @@ void main(){
   float end  = float(gl_VertexID >> 1);
   float side = (gl_VertexID & 1) == 1 ? 1.0 : -1.0;
   float e = (1.0 - exp(-uDrag * uAge)) / uDrag;
-  vec3 drop = vec3(0.0, (uGravity / uDrag) * (uAge - e), 0.0);
+  vec3 drop = vec3(0.0, (uGravity / uDrag) * (uAge - e) * aData.w, 0.0);
   vec3 wa = uCenter + vec3(aSeg.xy * e, 0.0) - drop;
   vec3 wb = uCenter + vec3(aSeg.zw * e, 0.0) - drop;
   vec4 a = uViewProj * vec4(wa, 1.0);
