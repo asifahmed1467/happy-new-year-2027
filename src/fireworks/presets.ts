@@ -1,5 +1,5 @@
 import type { PresetName } from '../core/contracts';
-import { alpona, palm, sphere, type Pattern } from './patterns';
+import { alpona, palm, sphere, willow, type Pattern } from './patterns';
 
 export interface Preset {
   pattern: Pattern;
@@ -19,8 +19,8 @@ const preset = (
 ): Preset => ({ pattern, stars, v, k, g, tail, life, stitch, width, intensity, twinkle });
 
 export const PRESETS: Record<PresetName, Preset> = {
-  willowHero: preset(sphere, 1400, 40, 0.9, 5, 2.0, 6.0, 1.2, 3, 2.2),
-  willowSide: preset(sphere, 500, 26, 0.9, 5, 1.8, 5.0, 1.2, 3, 2.0),
+  willowHero: preset(willow, 1050, 37, 1.05, 6, 2.5, 6.0, 1.55, 3, 2.2),
+  willowSide: preset(willow, 500, 26, 0.95, 5.5, 2.0, 5.0, 1.45, 3, 2.0),
   alponaBig: preset(alpona, 720, 62, 1.9, 2.2, 1.0, 4.2, 1.1, 3.5, 3.0),
   alponaSmall: preset(alpona, 420, 38, 1.9, 2.2, 0.9, 3.6, 0.9, 3, 3.0),
   peony: preset(sphere, 420, 44, 1.8, 4, 0.6, 3.0, 1.1, 3, 2.2),

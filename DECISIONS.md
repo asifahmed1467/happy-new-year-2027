@@ -1,0 +1,11 @@
+# Decisions
+
+- Built in `HNY/` (the open workspace); the kit folder is left untouched.
+- ffmpeg and ffprobe come from the `ffmpeg-static` / `ffprobe-static` dev dependencies (no system install).
+- Glyph data lives in `src/core/glyphs.ts` (pure, testable); fireworks and lettering both use it.
+- All non-firework lines share one stitched ribbon renderer (`src/gl/stitch.ts`) so every thread looks the same.
+- Pixel widths scale by the frame's short side / 2160, so portrait lines are as thick as landscape ones.
+- Young shells are held back (10% to 100% over the first 2 s) so overlapping gold does not burn to white.
+- `willowHero` sits at y 11 instead of 14 so it stays inside the frame (cue sheet and camera unchanged).
+- After art review, tuned within 30%: willowHero 1050 stars, v 37, k 1.05, g 6, tail 2.5, stitch 1.55; bloom 0.065; smaller, dimmer break flash.
+- Willows use uneven star speeds (ragged rim). The sky undoes the tone map so it shows the exact brief colours.

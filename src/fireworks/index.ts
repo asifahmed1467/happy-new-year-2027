@@ -133,7 +133,7 @@ export function createFireworks(
     gl.uniform1f(star.u('uIntensity'), p.intensity * frame.levels.fireworks);
     gl.uniform3f(star.u('uHot'), th.hot[0], th.hot[1], th.hot[2]);
     gl.uniform3f(star.u('uThread'), th.main[0], th.main[1], th.main[2]);
-    gl.uniform3f(star.u('uEmber'), th.ember[0], th.ember[1], th.ember[2]);
+    gl.uniform3f(star.u('uEmber'), th.ember[0] * 0.65, th.ember[1] * 0.65, th.ember[2] * 0.65);
     gl.bindVertexArray(s.vao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, Math.max(1, Math.floor(p.stars * frame.quality.stars)));
   }
@@ -162,9 +162,9 @@ export function createFireworks(
     const portrait = frame.viewport.portrait;
     const th = THREADS[cue.thread];
     const a = 1 - age / 0.18;
-    const k = a * a * (PRESETS[cue.preset].stars > 300 ? 1.6 : 0.7) * frame.levels.fireworks;
+    const k = a * a * (PRESETS[cue.preset].stars > 300 ? 0.7 : 0.35) * frame.levels.fireworks;
     gl.uniform3f(flash.u('uCenter'), placeX(cue.x, portrait), placeY(cue.y, portrait), 0);
-    gl.uniform1f(flash.u('uRadiusPx'), frame.viewport.height * 0.075);
+    gl.uniform1f(flash.u('uRadiusPx'), frame.viewport.height * 0.05);
     gl.uniform3f(flash.u('uColor'), th.hot[0] * k, th.hot[1] * k * 0.92, th.hot[2] * k * 0.8);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

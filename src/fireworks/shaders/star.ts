@@ -36,7 +36,7 @@ void main(){
   float e = (1.0 - exp(-uDrag * emitT)) / uDrag;
   vThread = (length(aVel.xyz) * e + (uGravity / uDrag) * (emitT - e)) / uStitch + aSeed.x;
   vS = s; vSide = aRibbon.y; vSeed = aSeed; vWorldY = here.y;
-  vHeat = exp(-emitT * 2.2);                         // white-hot at the break, coloured after
+  vHeat = exp(-emitT * 5.5);                         // white-hot at the break, coloured after
   float x = clamp(uAge / life, 0.0, 1.0);
   vFade = (1.0 - smoothstep(0.62, 1.0, x)) * step(0.0, uAge) * (px / wide);
 }`;
@@ -60,8 +60,8 @@ void main(){
   vec3 col = mix(uThread, uEmber, smoothstep(0.15, 0.95, vS));
   col = mix(col, uHot, clamp(vHeat + head * 0.35, 0.0, 1.0));
   float tw = mix(1.0, 0.35 + 0.65 * step(0.5, fract(uAge * (6.0 + 5.0 * vSeed.y) + vSeed.z)), uTwinkle);
-  float lum = (tail * dash * 1.5 + head * 4.0) * edge * vFade * tw;
+  float lum = (tail * dash * 1.5 + head * 2.7) * edge * vFade * tw;
   // hundreds of stars overlap at the break: hold them back until they have spread, so gold never burns to white
-  float open = mix(0.1, 1.0, smoothstep(0.1, 2.0, uAge));
+  float open = mix(0.05, 1.0, smoothstep(0.1, 2.3, uAge));
   outColor = vec4(col * lum * uIntensity * open, 1.0);
 }`;

@@ -39,3 +39,6 @@ export const alpona: Pattern = (i, n, r, R) => {
   const v = R * b * (1 - d + d * Math.pow(Math.abs(Math.cos((a * p) / 2)), 0.7) * 1.6);
   return [Math.cos(a) * v, Math.sin(a) * v, (r() - 0.5) * R * 0.05];
 };
+
+/** a sphere with uneven speeds, so the willow's rim is not drawn with a compass */
+export const willow: Pattern = (i, n, r, R) => sphere(i, n, r, R * (0.84 + 0.24 * r()));

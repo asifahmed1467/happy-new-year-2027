@@ -10,7 +10,10 @@ precision highp float;
 in vec2 vUv;
 uniform vec3 uTop, uLow;
 out vec4 outColor;
-void main(){ outColor = vec4(mix(uLow, uTop, smoothstep(0.1, 1.0, vUv.y)), 1.0); }`;
+void main(){
+  vec3 c = mix(uLow, uTop, smoothstep(0.1, 1.0, vUv.y));
+  outColor = vec4(-log(1.0 - c) / 1.15, 1.0); // undo the tone map: the sky shows its exact colours
+}`;
 
 const none = (): Layer => ({ reflects: false, init() {}, draw() {}, dispose() {} });
 

@@ -39,7 +39,7 @@ uniform float uStrength;
 out vec4 outColor;
 void main(){ outColor = vec4(texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uStrength, 1.0); }`;
 
-export const BLOOM_STRENGTH = 0.09;
+export const BLOOM_STRENGTH = 0.065;
 
 export interface Bloom {
   /** writes scene + bloom into `out` */
