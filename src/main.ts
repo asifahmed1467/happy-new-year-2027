@@ -51,7 +51,7 @@ async function boot(): Promise<void> {
   const { gl, hdr } = info;
 
   let tier = Math.max(0, TIERS.findIndex((q) => q.name === query.get('quality')));
-  if (!query.has('quality')) tier = 1;
+  if (!query.has('quality')) tier = 0; // chooseTier() steps down from here
   if (exporting) tier = 0;
 
   const shells: readonly ShellCue[] = reducedMotion
