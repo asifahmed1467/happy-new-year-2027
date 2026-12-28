@@ -42,3 +42,9 @@ export const alpona: Pattern = (i, n, r, R) => {
 
 /** a sphere with uneven speeds, so the willow's rim is not drawn with a compass */
 export const willow: Pattern = (i, n, r, R) => sphere(i, n, r, R * (0.84 + 0.24 * r()));
+
+/** jonaki (firefly): a plain sphere; the twinkle and the short tail make the character */
+export const strobe: Pattern = sphere;
+
+/** crossette parents: a sphere. The four children of each are computed in the star shader. */
+export const crossette: Pattern = sphere;

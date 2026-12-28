@@ -9,3 +9,4 @@
 - `willowHero` sits at y 11 instead of 14 so it stays inside the frame (cue sheet and camera unchanged).
 - After art review, tuned within 30%: willowHero 1050 stars, v 37, k 1.05, g 6, tail 2.5, stitch 1.55; bloom 0.065; smaller, dimmer break flash.
 - Willows use uneven star speeds (ragged rim). The sky undoes the tone map so it shows the exact brief colours.
+- Fireworks: wordBurst speed 49 (table 44); portrait word bursts stacked, landscape x scaled 0.9; the 51.0 curtain spread x1.25 with a dimmed centre; jonaki brighter, alponas softer.

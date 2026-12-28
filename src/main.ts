@@ -17,12 +17,13 @@ import { createLettering } from './lettering';
 import { createQuilt } from './post/quilt';
 import { createScore } from './audio/score';
 import { createUI } from './ui';
+import { drawCaption, loadCaptionFonts } from './post/caption';
 
 declare global {
   interface Window {
     __ready?: boolean;
     __renderFrame?: (t: number) => void;
-    /** average `samples` sub-frames of a 180 degree shutter and return the canvas as a JPEG data URL */
+    /** average `samples` sub-frames of a 180 degree shutter, add the wish, return a JPEG */
     __exportFrame?: (frame: number, fps: number, samples: number) => Promise<Blob>;
     __renderScore?: (sampleRate: number) => Promise<string>;
   }
@@ -192,6 +193,7 @@ async function boot(): Promise<void> {
   warmUp();
 
   if (exporting) {
+    await loadCaptionFonts();
     installExport(renderer, score);
     window.__ready = true;
     return;
@@ -284,6 +286,8 @@ function installExport(renderer: Renderer, score: ReturnType<typeof createScore>
       ctx.globalAlpha = 1 / (k + 1); // running average
       ctx.drawImage(canvas, 0, 0);
     }
+    ctx.globalAlpha = 1;
+    drawCaption(ctx, index / fps, accum.width, accum.height);
     return new Promise((resolve) => accum.toBlob((b) => resolve(b!), 'image/jpeg', 0.97));
   };
   window.__renderScore = async (sampleRate) => {
