@@ -1,5 +1,5 @@
 import type { PresetName } from '../core/contracts';
-import { alpona, crossette, palm, ring, sphere, strobe, willow, type Pattern } from './patterns';
+import { alpona, crossette, curtain, palm, ring, sphere, strobe, willow, type Pattern } from './patterns';
 import { RAYS } from './words';
 
 /** one group of stars inside a shell */
@@ -77,6 +77,7 @@ export const PRESETS: Record<PresetName, Preset> = {
   wordBurst: preset(sphere, RAYS, 55, 1.8, 4, 0, 3.8, 0.5, 3.6, 2.4, { word: true, light: 420 }),
   count: preset(sphere, 120, 20, 2.0, 3, 0.4, 1.6, 0.8, 3, 1.6, { openFrom: 0.3, openTime: 0.8 }),
   // five of these hang side by side at 51.0: wide, heavy, long-tailed, running off the edges
-  curtain: preset(willow, 420, 36, 1.0, 9, 2.8, 6.0, 1.5, 3.2, 1.7,
-    { openFrom: 0.08, openTime: 1.6, core: 0.5, lead: 0.08, curtain: true, light: 170 }),
+  // drag and gravity are high, so within a second the threads have stopped flying out and hang
+  curtain: preset(curtain, 460, 68, 2.4, 57, 3.2, 6.5, 1.5, 3.2, 1.7,
+    { openFrom: 0.12, openTime: 0.9, core: 0.45, lead: 0.08, curtain: true, light: 170 }),
 };

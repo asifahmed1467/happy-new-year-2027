@@ -10,8 +10,8 @@ const COUNTDOWN: Row[] = Array.from({ length: 10 }, (_, i): Row => [
 
 const SHOW: Row[] = [
   [30.0, 'willowHero', 'marigold', 0, 11],
-  [31.8, 'willowSide', 'silver', -39, 10],
-  [32.6, 'willowSide', 'silver', 39, 10],
+  [31.8, 'willowSide', 'silver', -39, 10, true, 35.7],
+  [32.6, 'willowSide', 'silver', 39, 10, true, 36],
   [34.0, 'willowSide', 'marigold', 0, 22, true, 36.2],
   [35.3, 'alponaBig', 'rice', 0, 6],
   [36.3, 'alponaSmall', 'vermilion', -44, 12],

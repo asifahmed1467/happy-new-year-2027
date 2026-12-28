@@ -4,6 +4,7 @@ import { mat4, vec3 } from 'gl-matrix';
 import { CONFIG } from '../config';
 import type { Frame, Layer } from '../core/contracts';
 import { clamp, sample, smoothstep } from '../core/ease';
+import { createProgram, type Program } from '../gl/program';
 import { createStitchSet, type StitchLine, type StitchSet, type Vec3 } from '../gl/stitch';
 import { BOATS } from '../film/layout';
 import { citySx, citySy, NEEDLE } from './city';
@@ -46,10 +47,53 @@ function boat(sew: [number, number]): StitchLine[] {
   return lines;
 }
 
+/** a short thread of light between two world points: the needle (tapered) or one stitch of its trail */
+const SLIVER_VERT = `#version 300 es
+precision highp float;
+uniform mat4 uViewProj;
+uniform vec3 uA, uB;
+uniform vec2 uResolution;
+uniform float uWide;
+out vec2 vP;
+void main(){
+  float end = float(gl_VertexID >> 1);
+  float side = float(gl_VertexID & 1) * 2.0 - 1.0;
+  vec4 a = uViewProj * vec4(uA, 1.0);
+  vec4 b = uViewProj * vec4(uB, 1.0);
+  vec2 d = (b.xy / b.w - a.xy / a.w) * uResolution;
+  vec2 n = length(d) > 1e-4 ? normalize(vec2(-d.y, d.x)) : vec2(1.0, 0.0);
+  vec4 p = mix(a, b, end);
+  p.xy += n * side * uWide / uResolution * 2.0 * p.w;
+  gl_Position = p;
+  vP = vec2(end, side);
+}`;
+
+const SLIVER_FRAG = `#version 300 es
+precision highp float;
+in vec2 vP;
+uniform vec3 uColor;
+uniform float uTaper;
+out vec4 outColor;
+void main(){
+  float u = vP.x;
+  // a needle swells towards its eye and ends in a sharp point; a stitch is even
+  float needle = pow(max(sin(3.14159 * (0.06 + 0.94 * u)), 0.0), 0.6) * (0.25 + 0.75 * u);
+  float w = mix(0.85, needle, uTaper);
+  float a = 1.0 - smoothstep(w * 0.5, w + 0.02, abs(vP.y));
+  outColor = vec4(uColor * a * mix(1.0, 0.35 + 0.65 * u, uTaper), 1.0);
+}`;
+
+/** seconds from the start of one trail stitch to the next */
+const STITCH_T = 0.05;
+
 export function createBoats(): Layer {
   let boats: StitchSet[] = [];
   let thread: StitchSet, ring: StitchSet;
   let lamp: Sprites, one: Sprites;
+  let gl: WebGL2RenderingContext;
+  let sliverProgram: Program;
+  const tail = new Float32Array(3);
+  const tip = new Float32Array(3);
   const profile = new Float32Array(200); // roof height of the city at x = index - 100
   const model = mat4.create();
   const move = vec3.create();
@@ -83,6 +127,33 @@ export function createBoats(): Layer {
     out[2] = TOUCH_Z * (1 - lift);
   }
   const at = new Float32Array(3);
+  const before = new Float32Array(3);
+
+  /** draws from `tail` to `tip`; width in pixels at 2160p */
+  function sliver(frame: Frame, width: number, intensity: number, taper: number): void {
+    if (intensity <= 0) return;
+    const p = sliverProgram;
+    p.use();
+    gl.uniformMatrix4fv(p.u('uViewProj'), false, frame.camera.viewProj);
+    gl.uniform3f(p.u('uA'), tail[0], tail[1], tail[2]);
+    gl.uniform3f(p.u('uB'), tip[0], tip[1], tip[2]);
+    gl.uniform2f(p.u('uResolution'), frame.viewport.width, frame.viewport.height);
+    gl.uniform1f(p.u('uWide'), Math.max(1.2, width * frame.viewport.pxScale));
+    gl.uniform3f(p.u('uColor'), RICE.hot[0] * intensity, RICE.hot[1] * intensity, RICE.hot[2] * intensity);
+    gl.uniform1f(p.u('uTaper'), taper);
+    gl.bindVertexArray(null);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /** the needle itself: its tip at (x, y, z), lying along (dx, dy), with a small glow at the tip */
+  function blade(frame: Frame, x: number, y: number, z: number, dx: number, dy: number, intensity: number): void {
+    const length = frame.viewport.portrait ? 4.2 : 2.8;
+    const k = length / Math.max(Math.hypot(dx, dy), 1e-4);
+    tip[0] = x; tip[1] = y; tip[2] = z;
+    tail[0] = x - dx * k; tail[1] = y - dy * k; tail[2] = z;
+    sliver(frame, 9, intensity, 1);
+    point(frame, x, y, z, 0.6, 0.22 * intensity);
+  }
 
   function needle(frame: Frame): void {
     const t = frame.t;
@@ -93,24 +164,29 @@ export function createBoats(): Layer {
     if (t < 3.0) {
       const u = clamp((t - 0.4) / 2.6);
       const x = 0.012 * Math.sin((1 - u) * 9) * fall;
-      point(frame, x, wl + (1 - u) * fall, TOUCH_Z, 1.3, 2.2 * smoothstep(0, 0.8, t));
-      point(frame, x, wl + (1 - u) * fall, TOUCH_Z, 0.35, 5 * smoothstep(0, 0.8, t));
+      blade(frame, x, wl + (1 - u) * fall, TOUCH_Z, 0.108 * Math.cos((1 - u) * 9), -1, 3 * smoothstep(0, 0.8, t));
     } else if (t < 6) {
-      // resting on the water, glowing
+      // standing with its point on the water
       const flash = Math.exp(-(t - 3) * 3.5);
-      point(frame, 0, wl + 0.25, TOUCH_Z, 1.4 + 2.5 * flash, 1.0 + 1.6 * flash);
-      point(frame, 0, wl + 0.25, TOUCH_Z, 0.35, 3);
+      blade(frame, 0, wl + 0.1, TOUCH_Z, 0.1, -1, 3);
+      point(frame, 0, wl + 0.25, TOUCH_Z, 1.2 + 2 * flash, 0.12 + 1.6 * flash);
     } else {
       const fade = 1 - smoothstep(13.3, 13.9, t);
-      for (let i = 9; i >= 0; i--) {
-        const past = t - i * 0.035;
-        if (past < 6) continue;
-        sewingAt(frame, past, at);
-        const k = 1 - i / 10;
-        point(frame, at[0], at[1], at[2], i === 0 ? 1.4 : 0.55 * k + 0.15, (i === 0 ? 2.4 : 1.6 * k * k) * fade);
+      // the trail: running stitches that stay where the needle left them
+      const newest = Math.floor(t / STITCH_T);
+      for (let i = 0; i < 16; i++) {
+        const from = (newest - i) * STITCH_T;
+        if (from < 6) break;
+        sewingAt(frame, from, tail);
+        sewingAt(frame, Math.min(t, from + STITCH_T * 0.64), tip);
+        const age = clamp((t - from) / (16 * STITCH_T));
+        sliver(frame, 4.5, 1.1 * (1 - age) * fade, 0);
       }
       sewingAt(frame, t, at);
-      point(frame, at[0], at[1], at[2], 0.35, 6 * fade);
+      sewingAt(frame, t - 0.03, before);
+      // it stands upright as it leaves the water
+      const lift = smoothstep(6.0, 6.35, t);
+      blade(frame, at[0], at[1], at[2], 0.1 + (at[0] - before[0] - 0.1) * lift, -1 + (at[1] - before[1] + 1) * lift, 3.2 * fade);
     }
     // the single thread it trails
     const left = 1 - smoothstep(3.2, 5.6, t);
@@ -139,7 +215,9 @@ export function createBoats(): Layer {
 
   return {
     reflects: true,
-    init(gl) {
+    init(context) {
+      gl = context;
+      sliverProgram = createProgram(gl, SLIVER_VERT, SLIVER_FRAG, 'needle');
       boats = SEWN.map((s) => createStitchSet(gl, boat(s)));
       lamp = createSprites(gl, [[0, 0, 0, 1, 1, 0, 0]]);
       one = createSprites(gl, [[0, 0, 0, 1, 1, 0, 0]]);
@@ -210,7 +288,7 @@ export function createBoats(): Layer {
     },
     dispose() {
       boats.forEach((b) => b.dispose());
-      thread.dispose(); ring.dispose(); lamp.dispose(); one.dispose();
+      thread.dispose(); ring.dispose(); lamp.dispose(); one.dispose(); sliverProgram.dispose();
     },
   };
 }

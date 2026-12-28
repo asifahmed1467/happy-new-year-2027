@@ -20,6 +20,7 @@ uniform mat4 uViewProj;
 uniform vec2 uResolution, uOrigin;
 uniform float uPxScale, uScale, uT, uDrag, uGravity, uLead;
 uniform vec3 uCentre[5];
+uniform float uBirth[5];
 out vec2 vP; out float vLen; out float vSet; out float vLum; out float vHot; out float vWarm;
 
 vec3 starPos(float age){
@@ -31,18 +32,26 @@ vec3 starPos(float age){
 float leader, t0, t1;
 vec3 place(float t){
   // after 53 the embers stop falling: age eases to a halt with continuous speed
-  float age = (t <= 53.0 ? max(t - 51.0, 0.0) : 2.0 + 0.45 * (1.0 - exp(-(t - 53.0) / 0.45))) + uLead;
+  float born = uBirth[int(aVel.w)];
+  float age = max(min(t, 53.0) - born, 0.0) + (t > 53.0 ? 0.45 * (1.0 - exp(-(t - 53.0) / 0.45)) : 0.0) + uLead;
   vec3 from = starPos(age);
   float u = clamp((t - t0) / (t1 - t0), 0.0, 1.0);
-  float e = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+  float e = mix(u, u * u * (3.0 - 2.0 * u), 0.6);          // a steady pace keeps the stream even
   vec3 to = vec3(uOrigin + aTarget.xy * uScale, 0.0);
-  vec3 p = mix(from, to, e);
-  vec2 d = to.xy - from.xy;
-  vec2 n = vec2(-d.y, d.x) / max(length(d), 1e-3);
-  // one smooth flow field, so that neighbours travel together as streams; it vanishes on arrival
-  float flow = 9.0 * sin(from.y * 0.075 + from.x * 0.035 + 1.0) + 3.0 * sin(e * 4.5 + from.x * 0.06);
-  p.xy += n * sin(e * 3.14159265) * (flow + (aSeed.y - 0.5) * 1.6);
-  return p;
+  // eight shared streams, one above and one below each digit: every ember of a stream is drawn
+  // through the same two control points, so they fall into one curve and peel off at the end
+  float digit = clamp(floor((aTarget.x + 237.5) / 125.0), 0.0, 3.0);
+  float over = aTarget.y > 0.0 ? 1.0 : -1.0;
+  float cx = -187.5 + 125.0 * digit;
+  float swing = mod(digit, 2.0) * 2.0 - 1.0;
+  float wide = (1.0 - leader) * (aSeed.y - 0.5);
+  vec2 c1 = vec2(cx - 150.0 + 45.0 * swing, over * (165.0 + 30.0 * swing)) + vec2(34.0, 22.0 * over) * wide;
+  // the last control point follows the glyph, so a digit shows its shape before it has fully arrived
+  vec2 c2 = aTarget.xy + vec2(-62.0 + 14.0 * swing, over * 16.0 + 12.0 * swing) + vec2(10.0, 8.0) * wide;
+  vec3 a = vec3(uOrigin + c1 * uScale, 0.0);
+  vec3 b = vec3(uOrigin + c2 * uScale, 0.0);
+  float f = 1.0 - e;
+  return f * f * f * from + 3.0 * f * f * e * a + 3.0 * f * e * e * b + e * e * e * to;
 }
 vec2 screen(vec3 p, out float w){
   vec4 c = uViewProj * vec4(p, 1.0);
@@ -52,20 +61,24 @@ vec2 screen(vec3 p, out float w){
 void main(){
   float thread = aSeed.w;
   leader = thread == 0.0 && aTarget.z > 0.5 ? 1.0 : 0.0;
-  t0 = 53.0 + aSeed.x * 0.55 + aSeed.y * 0.12 - leader * 0.12;
-  t1 = 54.05 + aSeed.x * 1.02 + aSeed.z * 0.12 - leader * 0.15;
+  // embers set off one after another, so that each stream is strung out along its curve
+  float turn = fract(aSeed.y * 7.31);
+  t0 = 52.75 + aSeed.x * 0.3 + turn * 0.75 - leader * 0.1;
+  t1 = 54.0 + aSeed.x * 0.85 + turn * 0.3 + aSeed.z * 0.05 - leader * 0.15;
   float settle = smoothstep(t1 - 0.22, t1, uT);
   float along = float(gl_VertexID >> 1) / float(SEGMENTS);
   float side = (gl_VertexID & 1) == 1 ? 1.0 : -1.0;
   float w, unused;
 
   // the tail is the ember's own path, a little way back in time: it curves with the flow
-  float longest = mix(30.0 + 70.0 * aSeed.z, 300.0, leader) * uPxScale;
+  // loose drift is only sparks; the length comes with the pull of the stream
+  float pulled = smoothstep(t0, t0 + 0.4, uT);
+  float longest = mix(14.0, mix(55.0 + 70.0 * aSeed.z, 340.0, leader), pulled) * uPxScale;
   vec2 headNow = screen(place(uT), w);
   float speed = length(headNow - screen(place(uT - 0.03), unused)) / 0.03;
-  float back = min(mix(0.28, 0.5, leader), longest / max(speed, 1.0));
+  float back = min(mix(0.24, 0.55, leader), longest / max(speed, 1.0));
   // short while it turns from falling to gathering, so that no tail folds back on itself
-  back = min(back, 0.07 + 0.8 * abs(uT - t0 - 0.12));
+  back = min(back, 0.08 + 0.9 * max(uT - t0 - 0.1, t0 - uT));
   float len = min(speed * back, longest);
   vec2 pos = screen(place(uT - back * along), unused);
   vec2 ahead = screen(place(uT - back * max(along - 0.12, 0.0)), unused);
@@ -98,8 +111,8 @@ void main(){
   float twinkle = 0.8 + 0.2 * sin(uT * (7.0 + 9.0 * aSeed.y) + aSeed.z * 40.0);
   float flash = uT > t1 ? exp(-(uT - t1) * 5.0) : 0.0;
   // stragglers: once the gathering starts, only part of the loose dust stays lit
-  float thinned = 1.0 - smoothstep(53.0, 53.7, uT) * step(0.42, aSeed.z) * (1.0 - leader);
-  float dust = mix(0.6, 1.15, leader) * twinkle * thinned * (1.0 - smoothstep(t1 - 0.45, t1 + 0.1, uT));
+  float thinned = 1.0 - smoothstep(53.0, 53.7, uT) * step(0.66, aSeed.z) * (1.0 - leader);
+  float dust = mix(0.62, 0.95, leader) * twinkle * thinned * (1.0 - smoothstep(t1 - 0.45, t1 + 0.1, uT));
   float stitch = mix(0.62 * twinkle, 0.62 + 1.1 * flash, settle);
   vLum = appear * (thread > 0.0 ? stitch * mix(1.0, thread, settle * 0.6) : dust) * (px / wide);
   vHot = flash * 0.55 * step(0.001, thread) + 0.3 * leader;
@@ -126,7 +139,7 @@ void main(){
 const SEGMENTS = 8;
 /** loose embers beyond the stitches; the rest of the curtain's stars are left to fade with their shells */
 const DUST = 1700;
-const LEADERS = 45;
+const LEADERS = 130;
 const FLOATS = 12;
 /** glyph units between stitches along each strand, and the strands (offset, thread weight) */
 const PERIOD = 10.6;
@@ -164,11 +177,13 @@ export function createEmbers(gl: WebGL2RenderingContext): Embers {
   }
 
   // the stars of the five curtain shells at the end of the finale
-  const shells = SHELLS.filter((c) => c.t === 51 && c.preset === 'curtain').map((c) => ({
+  const shells = SHELLS.filter((c) => c.preset === 'curtain').map((c) => ({
     land: shellStars(c, false), port: shellStars(c, true),
   }));
   const centres = [new Float32Array(15), new Float32Array(15)];
   shells.forEach((s, i) => { centres[0].set(s.land.center, i * 3); centres[1].set(s.port.center, i * 3); });
+  const births = new Float32Array(5);
+  shells.forEach((s, i) => { births[i] = s.land.birth; });
   const drag = shells[0].land.drag;
   const gravity = shells[0].land.gravity;
   const e = (1 - Math.exp(-drag * MATCH)) / drag;
@@ -187,7 +202,7 @@ export function createEmbers(gl: WebGL2RenderingContext): Embers {
   const chosen = Array.from({ length: keep }, (_, i) => stars[Math.floor((i * stars.length) / keep)]);
   const dustCount = Math.max(0, keep - stitches.length);
   const dustPoints = sampleStrokes(text.strokes, dustCount).map(([x, y]): Target =>
-    ({ x: x + (rnd() - 0.5) * 8, y: y + (rnd() - 0.5) * 8, tx: rnd() < LEADERS / Math.max(1, dustCount) ? 1 : 0, ty: 0, w: 0 }));
+    ({ x: x + (rnd() - 0.5) * 4, y: y + (rnd() - 0.5) * 4, tx: rnd() < LEADERS / Math.max(1, dustCount) ? 1 : 0, ty: 0, w: 0 }));
 
   // give every stitch a star, spread evenly over the sorted stars
   const byX = (a: Target, b: Target): number => a.x - b.x;
@@ -239,6 +254,7 @@ export function createEmbers(gl: WebGL2RenderingContext): Embers {
       gl.uniform1f(program.u('uDrag'), drag);
       gl.uniform1f(program.u('uLead'), PRESETS.curtain.lead);
       gl.uniform1f(program.u('uGravity'), gravity);
+      gl.uniform1fv(program.u('uBirth'), births);
       gl.uniform3fv(program.u('uCentre'), centres[frame.viewport.portrait ? 1 : 0]);
       gl.uniform3f(program.u('uMain'), th.main[0], th.main[1], th.main[2]);
       gl.uniform3f(program.u('uEmber'), th.ember[0], th.ember[1], th.ember[2]);

@@ -48,3 +48,9 @@ export const strobe: Pattern = sphere;
 
 /** crossette parents: a sphere. The four children of each are computed in the star shader. */
 export const crossette: Pattern = sphere;
+
+/** the finale curtain: a willow thrown wide and upward, so that it arcs over and hangs */
+export const curtain: Pattern = (i, n, r, R) => {
+  const [x, y, z] = willow(i, n, r, R);
+  return [x * 1.25, y * 0.65 + R * 0.28, z * 0.8];
+};

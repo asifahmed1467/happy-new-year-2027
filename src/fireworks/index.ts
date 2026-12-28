@@ -48,14 +48,51 @@ export interface StarSet {
   tail: number;
 }
 
-export const fitOf = (cue: ShellCue, portrait: boolean): number => (portrait ? cue.fitPortrait : cue.fit) ?? 1;
+// the five curtain shells (cue x = -64 .. 64) differ in size, height and moment of breaking
+const CURTAIN = {
+  delay: [0.2, 0, 0.25, 0.08, 0.14],
+  size: [0.88, 1.12, 1, 1.18, 0.9],
+  lift: [-3, 3, 0, -4, 4],
+  /** portrait: scattered up and down the tall sky, so the five do not merge */
+  portraitSize: 0.78,
+  portraitX: [-36, -17, 1, 18, 36],
+  portraitY: [52, 8, 76, 30, 60],
+};
+const slotOf = (cue: ShellCue): number => Math.min(4, Math.max(0, Math.round(cue.x / 32) + 2));
+
+/** portrait word fireworks: smaller, and above the tower tip; the gold one higher than the pink */
+const WORD = { portraitSize: 0.75, goldY: 66, pinkY: 52, goldFade: [1.0, 1.45] };
+
+/** size factor of a shell's launch speeds */
+export function fitOf(cue: ShellCue, portrait: boolean): number {
+  const fit = (portrait ? cue.fitPortrait : cue.fit) ?? 1;
+  if (cue.preset === 'curtain') return fit * CURTAIN.size[slotOf(cue)] * (portrait ? CURTAIN.portraitSize : 1);
+  if (cue.preset === 'wordBurst' && portrait) return fit * WORD.portraitSize;
+  return fit;
+}
+
+/** the moment a shell really breaks (the curtain breaks as a ripple, not all at once) */
+export const birthOf = (cue: ShellCue): number =>
+  cue.preset === 'curtain' ? cue.t + CURTAIN.delay[slotOf(cue)] : cue.t;
+
+/** portrait has no room for both word fireworks: the gold one leaves as the pink one opens */
+const wordFade = (cue: ShellCue, portrait: boolean, t: number): number =>
+  portrait && cue.x < 0 ? 1 - smoothstep(cue.t + WORD.goldFade[0], cue.t + WORD.goldFade[1], t) : 1;
 
 /** landscape: the word fireworks sit a little inwards, so the orbiting camera keeps every letter in frame */
-const centreX = (cue: ShellCue, portrait: boolean): number =>
-  placeX(cue.x, portrait) * (cue.preset === 'wordBurst' ? (portrait ? 0.4 : 0.87) : 1);
-/** portrait: the two word fireworks are stacked, so that their words do not run into each other */
-const centreY = (cue: ShellCue, portrait: boolean): number =>
-  placeY(cue.y, portrait) + (portrait && cue.preset === 'wordBurst' ? (cue.x < 0 ? 22 : -20) : 0);
+function centreX(cue: ShellCue, portrait: boolean): number {
+  if (cue.preset === 'curtain' && portrait) return CURTAIN.portraitX[slotOf(cue)];
+  if (cue.preset === 'wordBurst') return portrait ? 0 : placeX(cue.x, false) * 0.87;
+  return placeX(cue.x, portrait);
+}
+
+function centreY(cue: ShellCue, portrait: boolean): number {
+  if (cue.preset === 'curtain') {
+    return portrait ? CURTAIN.portraitY[slotOf(cue)] : placeY(cue.y, false) + CURTAIN.lift[slotOf(cue)];
+  }
+  if (cue.preset === 'wordBurst' && portrait) return cue.x < 0 ? WORD.goldY : WORD.pinkY;
+  return placeY(cue.y, portrait);
+}
 
 /** The stars of one shell, as pure data (the textile artist gathers the last willows into 2027 with it). */
 export function shellStars(cue: ShellCue, portrait: boolean): StarSet {
@@ -73,7 +110,7 @@ export function shellStars(cue: ShellCue, portrait: boolean): StarSet {
     drag: p.k,
     gravity: p.g,
     life: p.life,
-    birth: cue.t,
+    birth: birthOf(cue),
     tail: p.parts[0].tail,
   };
 }
@@ -99,7 +136,7 @@ export function computeWorldLight(
   let r = 0, g = 0, b = 0;
   for (let i = 0; i < shells.length; i++) {
     const cue = shells[i];
-    const age = t - cue.t;
+    const age = t - birthOf(cue);
     const p = PRESETS[cue.preset];
     if (age < 0 || age > p.life) continue;
     const c = THREADS[cue.thread].main;
@@ -301,9 +338,9 @@ export function createFireworks(
   }
 
   function drawWord(
-    frame: Frame, p: Preset, geo: Geometry, thread: ThreadName, x: number, y: number, age: number, fit = 1,
+    frame: Frame, p: Preset, geo: Geometry, thread: ThreadName, x: number, y: number, age: number, fit = 1, gain = 1,
   ): void {
-    if (age < 0 || age > p.life || !geo.word) return;
+    if (age < 0 || age > p.life || gain <= 0 || !geo.word) return;
     gl.uniform1f(word.u('uFit'), fit);
     gl.uniform3f(word.u('uCenter'), x, y, 0);
     gl.uniform1f(word.u('uAge'), age);
@@ -312,14 +349,14 @@ export function createFireworks(
     gl.uniform1f(word.u('uGravity'), p.g);
     gl.uniform1f(word.u('uWidth'), p.width);
     gl.uniform1f(word.u('uStitch'), p.stitch);
-    gl.uniform1f(word.u('uIntensity'), p.intensity * frame.levels.fireworks);
+    gl.uniform1f(word.u('uIntensity'), p.intensity * gain * frame.levels.fireworks);
     setColours(word, thread);
     gl.bindVertexArray(geo.word.vao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, geo.word.count);
   }
 
   function drawRocket(frame: Frame, cue: ShellCue): void {
-    const age = frame.t - (cue.t - RISE);
+    const age = frame.t - (birthOf(cue) - RISE);
     if (age < 0 || age > RISE + 0.35) return;
     const portrait = frame.viewport.portrait;
     const th = THREADS.marigold;
@@ -437,9 +474,9 @@ export function createFireworks(
       setCamera(star, frame);
       for (let i = 0; i < shells.length; i++) {
         const { cue, preset, geo } = shells[i];
-        // portrait squeezes the five curtain shells on top of each other: hold them back further
-        const gain = fadeOf(cue, t) * (portrait && preset.curtain ? 0.6 : 1);
-        drawStars(frame, preset, geo, cue.thread, centreX(cue, portrait), centreY(cue, portrait), t - cue.t, gain,
+        // portrait: the curtain shells are closer together, so each is a little dimmer
+        const gain = fadeOf(cue, t) * (portrait && preset.curtain ? 0.8 : 1);
+        drawStars(frame, preset, geo, cue.thread, centreX(cue, portrait), centreY(cue, portrait), t - birthOf(cue), gain,
           cue.fadeBy === undefined ? 1e6 : cue.fadeBy - EMBERS_BEFORE - cue.t, fitOf(cue, portrait));
       }
       for (let i = 0; i < fans.length; i++) drawComet(frame, fans[i]);
@@ -452,7 +489,8 @@ export function createFireworks(
       setCamera(word, frame);
       for (let i = 0; i < shells.length; i++) {
         const s = shells[i];
-        drawWord(frame, s.preset, s.geo, s.cue.thread, centreX(s.cue, portrait), centreY(s.cue, portrait), t - s.cue.t, fitOf(s.cue, portrait));
+        drawWord(frame, s.preset, s.geo, s.cue.thread, centreX(s.cue, portrait), centreY(s.cue, portrait), t - s.cue.t,
+          fitOf(s.cue, portrait), wordFade(s.cue, portrait, t));
       }
       for (let i = 0; i < tapShells.length; i++) {
         const s = tapShells[i];
@@ -533,7 +571,7 @@ export function createFireworks(
       for (let i = 0; i < shells.length; i++) {
         const s = shells[i];
         if (s.cue.rocket === false || s.cue.preset === 'count') continue;
-        drawSmoke(frame, s.preset, s.cue.thread, s.cue.seed, centreX(s.cue, portrait), centreY(s.cue, portrait), frame.t - s.cue.t, fadeOf(s.cue, frame.t));
+        drawSmoke(frame, s.preset, s.cue.thread, s.cue.seed, centreX(s.cue, portrait), centreY(s.cue, portrait), frame.t - birthOf(s.cue), fadeOf(s.cue, frame.t) * wordFade(s.cue, portrait, frame.t));
       }
       for (let i = 0; i < tapShells.length; i++) {
         const s = tapShells[i];

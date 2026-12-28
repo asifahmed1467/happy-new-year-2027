@@ -2,6 +2,8 @@
 
 A 60-second New Year fireworks film that runs live in the browser. The night sky is a nakshi kantha, and every line of light is a running stitch. Midnight lands at exactly 30.0 s.
 
+**Live:** https://happy-new-year-2027-red.vercel.app
+
 Live resolution depends on the viewer's screen and graphics chip. The exported video is always real 4K at 60 fps.
 
 ## Run
