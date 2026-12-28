@@ -48,9 +48,11 @@ export interface StarSet {
   tail: number;
 }
 
+export const fitOf = (cue: ShellCue, portrait: boolean): number => (portrait ? cue.fitPortrait : cue.fit) ?? 1;
+
 /** landscape: the word fireworks sit a little inwards, so the orbiting camera keeps every letter in frame */
 const centreX = (cue: ShellCue, portrait: boolean): number =>
-  placeX(cue.x, portrait) * (!portrait && cue.preset === 'wordBurst' ? 0.87 : 1);
+  placeX(cue.x, portrait) * (cue.preset === 'wordBurst' ? (portrait ? 0.4 : 0.87) : 1);
 /** portrait: the two word fireworks are stacked, so that their words do not run into each other */
 const centreY = (cue: ShellCue, portrait: boolean): number =>
   placeY(cue.y, portrait) + (portrait && cue.preset === 'wordBurst' ? (cue.x < 0 ? 22 : -20) : 0);
@@ -62,6 +64,8 @@ export function shellStars(cue: ShellCue, portrait: boolean): StarSet {
   const sets = p.parts.map((part) => velocities(part, r));
   const all = new Float32Array(sets.reduce((n, s) => n + s.length, 0));
   sets.reduce((offset, s) => { all.set(s, offset); return offset + s.length; }, 0);
+  const f = fitOf(cue, portrait);
+  for (let i = 0; i < all.length; i++) if (i % 4 !== 3) all[i] *= f;
   return {
     velocities: all,
     count: all.length / 4,
@@ -235,12 +239,12 @@ export function createFireworks(
 
   function drawStars(
     frame: Frame, p: Preset, geo: Geometry, thread: ThreadName, x: number, y: number, age: number, gain: number,
-    emberAt = 1e6,
+    emberAt = 1e6, fit = 1,
   ): void {
     if (age < 0 || age > p.life * MAX_LIFE || gain <= 0 || geo.word) return;
     const spread = age + p.lead;
     // the radius the shell has reached; its newborn centre is dimmed so the break reads as rays, not a disc
-    const radius = (p.parts[0].v / p.k) * (1 - Math.exp(-p.k * spread));
+    const radius = ((p.parts[0].v * fit) / p.k) * (1 - Math.exp(-p.k * spread));
     const core = p.core * radius * (p.curtain ? 1 : 1 - smoothstep(0.9, 2.2, age));
     gl.uniform3f(star.u('uCenter'), x, y, 0);
     gl.uniform1f(star.u('uAge'), spread);
@@ -252,7 +256,7 @@ export function createFireworks(
     gl.uniform1f(star.u('uWidth'), p.width);
     gl.uniform1f(star.u('uStitch'), p.stitch);
     gl.uniform1f(star.u('uSplit'), p.split);
-    gl.uniform2f(star.u('uVScale'), 1, 1);
+    gl.uniform2f(star.u('uVScale'), fit, fit);
     gl.uniform1f(star.u('uCore'), core);
     gl.uniform2f(star.u('uOpen'), p.openFrom, p.openTime);
     gl.uniform1f(star.u('uTwinkle'), frame.reducedMotion ? 0 : p.twinkle);
@@ -297,9 +301,10 @@ export function createFireworks(
   }
 
   function drawWord(
-    frame: Frame, p: Preset, geo: Geometry, thread: ThreadName, x: number, y: number, age: number,
+    frame: Frame, p: Preset, geo: Geometry, thread: ThreadName, x: number, y: number, age: number, fit = 1,
   ): void {
     if (age < 0 || age > p.life || !geo.word) return;
+    gl.uniform1f(word.u('uFit'), fit);
     gl.uniform3f(word.u('uCenter'), x, y, 0);
     gl.uniform1f(word.u('uAge'), age);
     gl.uniform1f(word.u('uLife'), p.life);
@@ -435,7 +440,7 @@ export function createFireworks(
         // portrait squeezes the five curtain shells on top of each other: hold them back further
         const gain = fadeOf(cue, t) * (portrait && preset.curtain ? 0.6 : 1);
         drawStars(frame, preset, geo, cue.thread, centreX(cue, portrait), centreY(cue, portrait), t - cue.t, gain,
-          cue.fadeBy === undefined ? 1e6 : cue.fadeBy - EMBERS_BEFORE - cue.t);
+          cue.fadeBy === undefined ? 1e6 : cue.fadeBy - EMBERS_BEFORE - cue.t, fitOf(cue, portrait));
       }
       for (let i = 0; i < fans.length; i++) drawComet(frame, fans[i]);
       for (let i = 0; i < tapShells.length; i++) {
@@ -447,7 +452,7 @@ export function createFireworks(
       setCamera(word, frame);
       for (let i = 0; i < shells.length; i++) {
         const s = shells[i];
-        drawWord(frame, s.preset, s.geo, s.cue.thread, centreX(s.cue, portrait), centreY(s.cue, portrait), t - s.cue.t);
+        drawWord(frame, s.preset, s.geo, s.cue.thread, centreX(s.cue, portrait), centreY(s.cue, portrait), t - s.cue.t, fitOf(s.cue, portrait));
       }
       for (let i = 0; i < tapShells.length; i++) {
         const s = tapShells[i];

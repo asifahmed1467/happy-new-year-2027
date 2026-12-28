@@ -153,6 +153,7 @@ export function createUI(app: AppApi): UiHandle {
       mode === 'countdown' || mode === 'armed'
         ? 'The film starts by itself at 23:59:30, Dhaka time. Contains flashing light.'
         : 'Best with sound. Contains flashing light.';
+    introButton.setAttribute('aria-label', `${headline.textContent} ${small.textContent}`);
   };
 
   /** which start screen fits the clock, and the digits on it */

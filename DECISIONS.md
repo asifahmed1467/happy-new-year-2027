@@ -11,3 +11,5 @@
 - Willows use uneven star speeds (ragged rim). The sky undoes the tone map so it shows the exact brief colours.
 - Fireworks: wordBurst speed 49 (table 44); portrait word bursts stacked, landscape x scaled 0.9; the 51.0 curtain spread x1.25 with a dimmed centre; jonaki brighter, alponas softer.
 - Round 1 cue changes: the three willows at 51.0 became five `curtain` bursts (three read as three dandelions); peony + pistil moved 44.3 -> 45.9 and jonaki / crossette moved outward so nothing covers the word bursts; the 34.0 willow and 37.9 flower fade early (`fadeBy`); finale shells stay higher and further apart; count shells sit wider (x ±52). These move cue times or places by more than the table's values, on art review.
+- Midnight mode starts by itself even if the page was never tapped (silently until the first tap). It follows Dhaka wall time rather than the audio clock, so after a hidden tab it catches up instead of resuming where it paused.
+- Shells near the frame edge have a per-orientation size factor (`fit` in `cues.ts`), some cues sit a little further inwards, and portrait word bursts are nearer the centre.

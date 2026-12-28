@@ -22,6 +22,9 @@ export interface ShellCue {
   rocket?: boolean;
   /** film time by which this shell has faded out completely (clears the sky for the next scene) */
   fadeBy?: number;
+  /** size factor that keeps the shell inside a landscape / portrait frame (1 when omitted) */
+  fit?: number;
+  fitPortrait?: number;
 }
 
 /** One comet fan, launched from a boat. `t` is the launch time. */

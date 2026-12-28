@@ -6,7 +6,7 @@ layout(location=0) in vec4 aSeg;         // velocity at both ends: ax, ay, bx, b
 layout(location=1) in vec4 aData;        // arc length at A and at B (velocity units), brightness weight, sag
 uniform mat4 uViewProj;
 uniform vec2 uResolution;
-uniform float uPxScale, uWidth, uStitch, uAge, uDrag, uGravity;
+uniform float uPxScale, uWidth, uStitch, uAge, uDrag, uGravity, uFit;
 uniform vec3 uCenter;
 out float vSide; out float vThread; out float vWeight; out float vWorldY; out float vAlpha;
 void main(){
@@ -14,8 +14,8 @@ void main(){
   float side = (gl_VertexID & 1) == 1 ? 1.0 : -1.0;
   float e = (1.0 - exp(-uDrag * uAge)) / uDrag;
   vec3 drop = vec3(0.0, (uGravity / uDrag) * (uAge - e) * aData.w, 0.0);
-  vec3 wa = uCenter + vec3(aSeg.xy * e, 0.0) - drop;
-  vec3 wb = uCenter + vec3(aSeg.zw * e, 0.0) - drop;
+  vec3 wa = uCenter + vec3(aSeg.xy * uFit * e, 0.0) - drop;
+  vec3 wb = uCenter + vec3(aSeg.zw * uFit * e, 0.0) - drop;
   vec4 a = uViewProj * vec4(wa, 1.0);
   vec4 b = uViewProj * vec4(wb, 1.0);
   vec2 d = (b.xy / b.w - a.xy / a.w) * uResolution;

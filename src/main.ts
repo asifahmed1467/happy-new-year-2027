@@ -118,6 +118,7 @@ async function boot(): Promise<void> {
     now: () => clock.time(),
     start(fromT) {
       armed = false;
+      // (Midnight mode may start without a gesture; unlock() then has no effect until the first tap)
       void score.unlock().then(() => { if (state === 'playing') score.play(clock.time()); });
       clock.seek(fromT);
       clock.play();
@@ -219,6 +220,17 @@ async function boot(): Promise<void> {
 
   const ui = frozen === null ? createUI(app) : null;
 
+  // Midnight mode: a page opened before the film window starts by itself, tapped or not
+  const live = query.get('live') === '1' && frozen === null;
+  let waitingForMidnight = live && wallNow() < midnightStart();
+  // sound needs a gesture: if the film is already running silently, the first one brings it in
+  addEventListener('pointerdown', () => {
+    if (state === 'playing' && score.filmTime() === null) {
+      void score.unlock().then(() => { if (state === 'playing') score.play(clock.time()); });
+    }
+  });
+  let resync = 0;
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (state === 'playing') { app.pause(); hiddenPause = true; }
@@ -240,11 +252,23 @@ async function boot(): Promise<void> {
     const dt = now - last;
     last = now;
     if (lost) return;
-    if (armed) {
+    if (waitingForMidnight && state !== 'waiting') waitingForMidnight = false; // already started by a tap
+    if (armed || waitingForMidnight) {
       const t = (wallNow() - midnightStart()) / 1000;
-      if (t >= 0) app.start(t);
+      if (t >= 0) { waitingForMidnight = false; app.start(t); }
     }
-    if (state === 'playing') clock.follow(score.filmTime());
+    if (state === 'playing') {
+      const wall = (wallNow() - midnightStart()) / 1000;
+      if (live && wall >= 0 && wall < DURATION) {
+        // Dhaka time leads; the sound is restarted if it has drifted
+        clock.follow(wall);
+        const audio = score.filmTime();
+        if (audio !== null && Math.abs(audio - clock.time()) > 0.25 && now - resync > 4000) {
+          resync = now;
+          score.play(clock.time());
+        }
+      } else clock.follow(score.filmTime());
+    }
     const t = stillTime();
     if (state === 'playing' && t >= DURATION) state = 'ended';
     renderer.renderFrame(t);
