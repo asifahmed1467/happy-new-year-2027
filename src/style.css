@@ -1,0 +1,17 @@
+@import '@fontsource-variable/anek-bangla';
+
+:root {
+  --night-top: #04050f;
+  --night-low: #0b1026;
+  --cloth: #121a3a;
+  --cloth-fold: #1c2750;
+  --water: #060a1a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--night-top); }
+body { font-family: 'Anek Bangla Variable', sans-serif; color: #f6ebd3; }
+#film { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.debug { position: fixed; left: 8px; top: 8px; font: 12px/1.4 monospace; color: #f6ebd3; pointer-events: none; }
+.poster { position: fixed; inset: 0; display: grid; place-content: center; gap: 16px; text-align: center; padding: 24px; }
+.poster img { max-width: min(100%, 900px); }

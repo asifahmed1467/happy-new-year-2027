@@ -1,0 +1,7 @@
+node_modules/
+dist/
+out/
+stills/
+.vercel
+.env*
+test-results/
