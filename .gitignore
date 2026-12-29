@@ -5,3 +5,7 @@ stills/
 .vercel
 .env*
 test-results/
+public/local/
+
+.vercel
+.env*

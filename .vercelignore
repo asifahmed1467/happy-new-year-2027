@@ -3,3 +3,4 @@ stills/
 tests/
 node_modules/
 .claude/
+public/local/

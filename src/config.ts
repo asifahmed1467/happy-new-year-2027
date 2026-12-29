@@ -6,6 +6,8 @@ export const CONFIG = {
   wishBn: "নতুন বছরের শুভেচ্ছা",
   wish: "May every loose thread find its place.",
   midnight: "2027-01-01T00:00:00+06:00", // Dhaka midnight
-  musicFile: "",                       // optional "/music.mp3" the owner has rights to; empty = built-in score
+  // a song kept in public/local/ plays on this computer only: that folder is never committed or deployed.
+  // For the public site, put a track you have the rights to in public/ and name it here for every mode.
+  musicFile: import.meta.env?.DEV ? "/local/song.mp3" : "",
   skyline: "dhaka" as "dhaka" | "generic",
 };
