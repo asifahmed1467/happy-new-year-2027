@@ -8,6 +8,6 @@ export const CONFIG = {
   midnight: "2027-01-01T00:00:00+06:00", // Dhaka midnight
   // a song kept in public/local/ plays on this computer only: that folder is never committed or deployed.
   // For the public site, put a track you have the rights to in public/ and name it here for every mode.
-  musicFile: import.meta.env?.DEV ? "/local/song.mp3" : "",
+  musicFile: import.meta.env?.DEV ? "/local/blue.mp3" : "",
   skyline: "dhaka" as "dhaka" | "generic",
 };
