@@ -1,5 +1,5 @@
 // Scenes, camera keyframes, exposure keyframes. Data only.
-import { sample, track } from '../core/ease';
+import { sample, smoothstep, track } from '../core/ease';
 import type { Levels } from '../core/contracts';
 
 export interface Scene { id: number; name: string; start: number; end: number }
@@ -45,8 +45,11 @@ const DHAKA = track([[0, 1], [39.2, 1], [40.4, 0.12], [46.4, 0.12], [47.2, 1], [
 const TOWER = track([[39.4, 0], [39.5, 1], [47.2, 1], [47.6, 0]]);
 const FIREWORKS = track([[0, 1], [52, 1], [53, 0], [60, 0]]);
 
+/** 0..1: the expressway backdrop of the finale; the stitched riverbank steps aside for it */
+export const roadLevel = (t: number): number => smoothstep(47.0, 47.6, t) * (1 - smoothstep(51.9, 52.8, t));
+
 export function levels(t: number, out: Levels): void {
-  out.scenery = sample(SCENERY, t);
+  out.scenery = sample(SCENERY, t) * (1 - roadLevel(t));
   out.dhaka = sample(DHAKA, t);
   out.tower = sample(TOWER, t);
   // after the end the viewer's own fireworks are full strength

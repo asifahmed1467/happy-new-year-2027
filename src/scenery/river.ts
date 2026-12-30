@@ -3,6 +3,7 @@ import type { Layer } from '../core/contracts';
 import { NIGHT } from './palette';
 import { createProgram, FULLSCREEN_VERT, type Program } from '../gl/program';
 import { FOV } from '../film/layout';
+import { roadLevel } from '../film/timeline';
 import { fireworkLight, waterNdc } from './common';
 
 const FRAG = `#version 300 es
@@ -89,7 +90,7 @@ export function createRiver(): Layer {
       if (!frame.reflection) return;
       const t = frame.t;
       // after the film the water is gone with the rest of the scenery
-      const fade = t > 52 ? Math.max(0, Math.min(1, frame.levels.scenery)) : 1;
+      const fade = t > 52 ? Math.max(0, Math.min(1, frame.levels.scenery)) : 1 - roadLevel(t);
       if (fade <= 0) return;
       waterNdc(frame.camera.viewProj, frame.waterline, line);
       // still water until the needle touches it

@@ -113,6 +113,7 @@ export interface Layer {
 /** The layers, in draw order. */
 export interface FilmLayers {
   sky: Layer; // scenery: opaque gradient, cross-stitch stars, weave
+  backdrop: Layer; // scenery: the finale's cross-stitched photograph
   farTowers: Layer; // scenery
   smoke: Layer; // fireworks
   fireworks: Layer; // fireworks: rockets, stars, flashes, comet fans, tap shells
@@ -125,7 +126,7 @@ export interface FilmLayers {
 }
 
 export const LAYER_ORDER: readonly (keyof FilmLayers)[] = [
-  'sky', 'farTowers', 'smoke', 'fireworks', 'skyline', 'tower', 'river', 'boats', 'lanterns', 'lettering',
+  'sky', 'backdrop', 'farTowers', 'smoke', 'fireworks', 'skyline', 'tower', 'river', 'boats', 'lanterns', 'lettering',
 ];
 
 /** The quilt pass (textile): reads the HDR film frame (bloom already added) and writes the cloth picture. */

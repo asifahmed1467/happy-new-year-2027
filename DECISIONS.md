@@ -16,3 +16,4 @@
 - A background song in `public/local/` plays under `npm run dev` only. It is a commercial recording, so it is kept out of git, the deployment and the videos.
 - Requested after release: the alpona bursts (35.3-37.9) became a stitched map of Bangladesh, and the word bursts became HAPPY NEW YEAR / FROM ASIF either side of the tower (src/lettering/pictures.ts). The jonaki, peony and crossette at 45-46.3 were removed so the words stay clear.
 - Requested after release: the Eiffel Tower of scene 7 was replaced by the National Martyrs Memorial (src/scenery/memorialShape.ts), without the searchlight beams and glints.
+- Requested after release: the finale (47-52) plays over a supplied photograph of the Purbachal expressway, drawn as cross-stitch with moving traffic (src/scenery/backdrop.ts, public/road.jpg). The photo source is unknown; the owner should confirm the right to use it.

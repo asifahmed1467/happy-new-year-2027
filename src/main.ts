@@ -8,6 +8,7 @@ import { mulberry32 } from './core/rng';
 import { TIERS } from './core/quality';
 import { createContext } from './gl/context';
 import { createRenderer, type Renderer } from './film/renderFrame';
+import { loadBackdrop } from './scenery/backdrop';
 import { SCENES } from './film/timeline';
 import { COMETS, SHELLS } from './film/cues';
 import { FOV } from './film/layout';
@@ -69,6 +70,7 @@ async function boot(): Promise<void> {
     quality: TIERS[tier],
     reducedMotion,
   });
+  await loadBackdrop();
   renderer.init();
 
   const score = createScore(shells, COMETS);
