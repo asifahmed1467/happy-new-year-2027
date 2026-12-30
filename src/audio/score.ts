@@ -493,11 +493,13 @@ function playFile(ctx: BaseAudioContext, s: Session, music: AudioBuffer): void {
   src.stop(when + end - offset);
 }
 
-export function createScore(shells: readonly ShellCue[], comets: readonly CometCue[]): Score {
+/** `externalMusic`: something else plays the tune, so only the effects sound */
+export function createScore(shells: readonly ShellCue[], comets: readonly CometCue[], externalMusic = false): Score {
   const cues: Cue[] = [];
   composeMusic(cues);
   composeEffects(cues, shells, comets);
   cues.sort((a, b) => a.t - b.t);
+  if (externalMusic) cues.splice(0, cues.length, ...cues.filter((c) => !c.music));
 
   let ctx: AudioContext | null = null;
   let buffers: Buffers;
