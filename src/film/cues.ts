@@ -2,6 +2,9 @@
 import type { CometCue, PresetName, ShellCue, ThreadName } from '../core/contracts';
 import { mulberry32 } from '../core/rng';
 
+/** when the map breaks; its last ember falls to where the tower is sewn */
+export const MAP_T = 35.3;
+
 type Row = [t: number, preset: PresetName, thread: ThreadName, x: number, y: number, rocket?: boolean, fadeBy?: number];
 
 const COUNTDOWN: Row[] = Array.from({ length: 10 }, (_, i): Row => [
@@ -13,17 +16,10 @@ const SHOW: Row[] = [
   [31.8, 'willowSide', 'silver', -39, 10, true, 35.7],
   [32.6, 'willowSide', 'silver', 39, 10, true, 36],
   [34.0, 'willowSide', 'marigold', 0, 22, true, 36.2],
-  [35.3, 'alponaBig', 'rice', 0, 6],
-  [36.3, 'alponaSmall', 'vermilion', -44, 12],
-  [36.9, 'alponaSmall', 'vermilion', 44, 12],
-  [37.9, 'alponaBig', 'vermilion', 0, 8, true, 40.1],
-  [37.9, 'pistil', 'marigold', 0, 8, false, 40.1],
-  [42.0, 'wordBurst', 'marigold', -38, 9],
-  [43.2, 'wordBurst', 'pink', 38, 11],
-  [45.0, 'jonaki', 'silver', 42, 18],
-  [45.9, 'peony', 'green', -36, 14],
-  [45.9, 'pistil', 'marigold', -36, 14, false],
-  [46.3, 'crossette', 'teal', -42, 8],
+  // these three open a stitched picture (lettering/pictures.ts): the map, then the greeting
+  [35.3, 'pistil', 'green', 0, 12, true, 37.2],
+  [41.4, 'pistil', 'marigold', -40, 14],
+  [42.4, 'pistil', 'pink', 40, 14],
   [51.0, 'curtain', 'marigold', -64, 20],
   [51.0, 'curtain', 'marigold', -32, 13],
   [51.0, 'curtain', 'marigold', 0, 23],
@@ -70,9 +66,6 @@ function finale(): Row[] {
 const FIT: Record<string, [number, number]> = {
   '31.8|willowSide': [0.94, 0.76],
   '32.6|willowSide': [0.96, 0.8],
-  '36.3|alponaSmall': [1, 0.84],
-  '36.9|alponaSmall': [1, 0.82],
-  '46.3|crossette': [1, 0.7],
   '47.4|ringed': [1, 0.88],
   '48.6|crossette': [0.78, 1],
   '50.2|ringed': [1, 0.86],

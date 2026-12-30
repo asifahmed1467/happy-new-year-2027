@@ -3,7 +3,7 @@
 import type { CometCue, Frame, Layer, PresetName, ShellCue, TapShell, ThreadName } from '../core/contracts';
 import { THREADS } from '../core/colors';
 import { mulberry32 } from '../core/rng';
-import { COMETS } from '../film/cues';
+import { COMETS, MAP_T } from '../film/cues';
 import { smoothstep } from '../core/ease';
 import { BOATS, placeX, placeY, waterline } from '../film/layout';
 import { createProgram, type Program } from '../gl/program';
@@ -29,7 +29,7 @@ const COMET = {
 /** a shell with `fadeBy` crumbles into embers this long before it, and fades out over the last part */
 const EMBERS_BEFORE = 1.5;
 const FADE = 1.2;
-/** the ember that drops from the last alpona to where the needle starts sewing the tower */
+/** the ember that drops from the map to where the needle starts sewing the memorial */
 const EMBER_START = 38.45;
 const EMBER_FALL = 1.1;
 
@@ -60,7 +60,7 @@ const CURTAIN = {
 };
 const slotOf = (cue: ShellCue): number => Math.min(4, Math.max(0, Math.round(cue.x / 32) + 2));
 
-/** portrait word fireworks: smaller, and above the tower tip; the gold one higher than the pink */
+/** portrait word fireworks: smaller, and above the memorial; the gold one higher than the pink */
 const WORD = { portraitSize: 0.75, goldY: 66, pinkY: 52, goldFade: [1.0, 1.45] };
 
 /** size factor of a shell's launch speeds */
@@ -334,7 +334,9 @@ export function createFireworks(
     gl.uniform1f(star.u('uTail'), c.stars.tail);
     setColours(star, c.cue.thread);
     gl.bindVertexArray(c.stars.vao);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, c.stars.count);
+    // reduced motion: thinner fans, like the shells
+    const count = frame.reducedMotion ? Math.ceil(c.stars.count * frame.quality.stars) : c.stars.count;
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, count);
   }
 
   function drawWord(
@@ -468,7 +470,7 @@ export function createFireworks(
         const { cue } = shells[i];
         if (cue.rocket === false) continue;
         drawRocket(frame, cue);
-        if (cue.preset === 'alponaBig' && cue.fadeBy !== undefined) drawEmber(frame, cue);
+        if (cue.t === MAP_T) drawEmber(frame, cue);
       }
 
       setCamera(star, frame);
@@ -501,7 +503,7 @@ export function createFireworks(
       gl.bindVertexArray(plain);
       for (let i = 0; i < shells.length; i++) {
         const { cue } = shells[i];
-        if (cue.preset === 'alponaBig' && cue.fadeBy !== undefined) drawEmberGlow(frame, cue);
+        if (cue.t === MAP_T && !frame.reducedMotion) drawEmberGlow(frame, cue);
       }
       if (!frame.reducedMotion) {
         for (let i = 0; i < shells.length; i++) {

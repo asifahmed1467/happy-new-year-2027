@@ -7,6 +7,7 @@ import { FOV } from '../film/layout';
 import { createStitchSet, type StitchSet, type StitchStyle } from '../gl/stitch';
 import { createDashes, type Dashes } from './dashes';
 import { createEmbers, type Embers } from './embers';
+import { createPictures, type Pictures } from './pictures';
 import { block, stitched } from './text';
 
 const TAN = Math.tan(FOV / 2);
@@ -18,6 +19,7 @@ export function createLettering(): Layer {
   let numeralWidths: number[] = [];
   let headline: StitchSet[] = []; // landscape, portrait
   let embers: Embers;
+  let pictures: Pictures;
 
   const model = mat4.create();
   const style = (name: 'marigold' | 'rice'): StitchStyle => ({
@@ -55,6 +57,7 @@ export function createLettering(): Layer {
         )),
       ];
       embers = createEmbers(gl);
+      pictures = createPictures(gl);
     },
     draw(frame) {
       const t = frame.t;
@@ -76,6 +79,8 @@ export function createLettering(): Layer {
         const twin = 0.07 * (1 - smoothstep(5.5, 7.5, t));
         put(frame, year, gold, sway, frame.waterline - up * 0.55, s, twin, 12, 0.6, -0.55);
       }
+
+      pictures.draw(frame, halfW, halfH, lookY);
 
       // ten stitches
       if (t >= 20 && t < 29.62) {
@@ -104,6 +109,7 @@ export function createLettering(): Layer {
       numerals.dispose();
       for (const h of headline) h.dispose();
       embers.dispose();
+      pictures.dispose();
     },
   };
 }

@@ -34,13 +34,13 @@ describe('cue sheet matches Section 10', () => {
   // Places and some times were retuned after art review (DECISIONS.md), so this checks the
   // choreography the brief describes rather than every number of the table.
   const at = (time: number): ShellCue[] => SHELLS.filter((s) => s.t === time);
-  it('midnight willows, alpona, word fireworks and the gold curtain', () => {
+  it('midnight willows, the map, the greeting and the gold curtain', () => {
     expect(at(30).map((s) => [s.preset, s.thread, s.x])).toEqual([['willowHero', 'marigold', 0]]);
     expect([...at(31.8), ...at(32.6)].map((s) => [s.preset, s.thread, Math.sign(s.x)]))
       .toEqual([['willowSide', 'silver', -1], ['willowSide', 'silver', 1]]);
-    expect(at(35.3).map((s) => [s.preset, s.thread])).toEqual([['alponaBig', 'rice']]);
-    expect(at(42).map((s) => [s.preset, s.thread, Math.sign(s.x)])).toEqual([['wordBurst', 'marigold', -1]]);
-    expect(at(43.2).map((s) => [s.preset, s.thread, Math.sign(s.x)])).toEqual([['wordBurst', 'pink', 1]]);
+    expect(at(35.3).map((s) => [s.preset, s.thread])).toEqual([['pistil', 'green']]);
+    expect(at(41.4).map((s) => [s.preset, s.thread, Math.sign(s.x)])).toEqual([['pistil', 'marigold', -1]]);
+    expect(at(42.4).map((s) => [s.preset, s.thread, Math.sign(s.x)])).toEqual([['pistil', 'pink', 1]]);
     const curtain = at(51);
     expect(curtain.length).toBeGreaterThanOrEqual(3);
     expect(curtain.every((s) => s.thread === 'marigold')).toBe(true);

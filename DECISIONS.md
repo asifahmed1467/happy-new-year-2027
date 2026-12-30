@@ -14,3 +14,5 @@
 - Midnight mode starts by itself even if the page was never tapped (silently until the first tap). It follows Dhaka wall time rather than the audio clock, so after a hidden tab it catches up instead of resuming where it paused.
 - Shells near the frame edge have a per-orientation size factor (`fit` in `cues.ts`), some cues sit a little further inwards, and portrait word bursts are nearer the centre.
 - A background song in `public/local/` plays under `npm run dev` only. It is a commercial recording, so it is kept out of git, the deployment and the videos.
+- Requested after release: the alpona bursts (35.3-37.9) became a stitched map of Bangladesh, and the word bursts became HAPPY NEW YEAR / FROM ASIF either side of the tower (src/lettering/pictures.ts). The jonaki, peony and crossette at 45-46.3 were removed so the words stay clear.
+- Requested after release: the Eiffel Tower of scene 7 was replaced by the National Martyrs Memorial (src/scenery/memorialShape.ts), without the searchlight beams and glints.

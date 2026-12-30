@@ -117,7 +117,7 @@ export interface FilmLayers {
   smoke: Layer; // fireworks
   fireworks: Layer; // fireworks: rockets, stars, flashes, comet fans, tap shells
   skyline: Layer; // scenery
-  tower: Layer; // scenery: Eiffel Tower, beams, glints
+  tower: Layer; // scenery: the National Martyrs' Memorial
   river: Layer; // scenery: covers the area below the waterline, samples frame.reflection
   boats: Layer; // scenery
   lanterns: Layer; // scenery

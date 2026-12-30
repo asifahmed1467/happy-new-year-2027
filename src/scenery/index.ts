@@ -1,4 +1,4 @@
-// Scenery: sky, the stitched riverbank, the tower of light, the river, boats and lanterns.
+// Scenery: sky, the stitched riverbank, the Martyrs' Memorial, the river, boats and lanterns.
 import type { FilmLayers } from '../core/contracts';
 import { createBoats } from './boats';
 import { createCity } from './city';

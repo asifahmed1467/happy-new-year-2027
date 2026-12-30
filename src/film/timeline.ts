@@ -11,7 +11,7 @@ export const SCENES: readonly Scene[] = [
   { id: 4, name: 'Ten stitches', start: 20, end: 30 },
   { id: 5, name: 'Midnight gold', start: 30, end: 35 },
   { id: 6, name: 'Alpona', start: 35, end: 39.5 },
-  { id: 7, name: 'Tower of light', start: 39.5, end: 47 },
+  { id: 7, name: 'Martyrs memorial', start: 39.5, end: 47 },
   { id: 8, name: 'The garden finale', start: 47, end: 52 },
   { id: 9, name: 'The quilt', start: 52, end: 60 },
 ];

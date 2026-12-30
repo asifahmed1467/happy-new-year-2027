@@ -55,7 +55,7 @@ async function boot(): Promise<void> {
   if (exporting) tier = 0;
 
   const shells: readonly ShellCue[] = reducedMotion
-    ? SHELLS.filter((s, i) => s.preset !== 'jonaki' && (s.preset === 'willowHero' || i % 5 < 2))
+    ? SHELLS.filter((s, i) => s.preset !== 'jonaki' && (s.preset === 'willowHero' || (i + 1) % 5 < 2))
     : SHELLS;
   const fireworks = createFireworks(shells, COMETS);
   const scenery = createScenery();
