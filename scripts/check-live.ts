@@ -15,7 +15,7 @@ async function open(path: string, width = 1280, height = 720) {
 }
 const shot = (name: string) => `stills/live/${name}.png`;
 
-let page = await open('/');
+let page = await open('/?button');
 await page.screenshot({ path: shot('start') });
 await page.click('.intro-button');
 await page.waitForTimeout(3000);

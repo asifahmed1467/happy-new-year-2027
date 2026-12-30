@@ -153,6 +153,7 @@ async function boot(): Promise<void> {
       score.setMuted(m);
     },
     isMuted: () => muted,
+    hasSound: () => score.filmTime() !== null,
     tap(cssX, cssY) {
       if (state !== 'ended') return;
       const frame = renderer.frame;
@@ -226,11 +227,13 @@ async function boot(): Promise<void> {
   const live = query.get('live') === '1' && frozen === null;
   let waitingForMidnight = live && wallNow() < midnightStart();
   // sound needs a gesture: if the film is already running silently, the first one brings it in
-  addEventListener('pointerdown', () => {
+  const wake = (): void => {
     if (state === 'playing' && score.filmTime() === null) {
       void score.unlock().then(() => { if (state === 'playing') score.play(clock.time()); });
     }
-  });
+  };
+  // which of these a browser counts as a gesture differs between mouse, touch and keys
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(type, wake);
   let resync = 0;
 
   document.addEventListener('visibilitychange', () => {
@@ -291,6 +294,12 @@ async function boot(): Promise<void> {
       resize();
     }
     scene = index;
+  }
+
+  // The film starts by itself; only a Midnight page opened early waits. ?button keeps the start screen.
+  if (ui && !query.has('button') && !waitingForMidnight) {
+    const since = (wallNow() - midnightStart()) / 1000;
+    app.start(live && since >= 0 && since < DURATION ? since : 0);
   }
 
   window.__renderFrame = (t) => renderer.renderFrame(t);

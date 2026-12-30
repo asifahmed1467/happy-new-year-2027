@@ -102,6 +102,10 @@ export function createUI(app: AppApi): UiHandle {
   const headline = el('span', 'intro-main', introButton);
   const small = el('span', 'intro-small', introButton);
 
+  // the film starts untouched, so the flashing-light notice and the way to get sound sit over it
+  const hint = el('p', 'hint', root);
+  let shownHint = '';
+
   // ------------------------------------------------------------------ the closing wish
   const wish = el('div', 'wish', root);
   el('p', 'wish-line', wish, CONFIG.wish);
@@ -270,6 +274,7 @@ export function createUI(app: AppApi): UiHandle {
   let shownWish = false;
   let announced = false;
 
+  hint.hidden = true;
   tickIntro();
 
   return {
@@ -282,6 +287,16 @@ export function createUI(app: AppApi): UiHandle {
         playButton.setAttribute('aria-label', playing ? 'Pause' : 'Play');
       }
       if (state === 'waiting') tickIntro();
+      const text =
+        state !== 'playing' ? ''
+        : !app.hasSound() && !app.isMuted() ? 'Tap anywhere for sound. Contains flashing light.'
+        : t < 6 ? 'Contains flashing light.'
+        : '';
+      if (text !== shownHint) {
+        shownHint = text;
+        hint.textContent = text;
+        hint.hidden = !text;
+      }
       // a tab hidden after the end leaves the film 'paused' past 60: keep the end card
       const ended = state === 'ended' || (state === 'paused' && t >= DURATION);
       if (ended !== shownEnd) {

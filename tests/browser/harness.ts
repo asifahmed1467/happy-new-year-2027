@@ -67,7 +67,10 @@ export async function open(
   const errors: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  await page.goto(`${BASE}${path}`);
+  // the film starts by itself for visitors; tests use the start screen unless they ask for ?auto
+  const url = new URL(path, BASE);
+  if (!url.searchParams.has('auto')) url.searchParams.set('button', '1');
+  await page.goto(url.href);
   return { page, errors, close: () => context.close() };
 }
 

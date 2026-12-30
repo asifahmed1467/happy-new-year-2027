@@ -1,5 +1,7 @@
 # Decisions
 
+- Owner request: the film now starts by itself, with no start button. Browsers hold sound until the first touch, so a line over the film says so and carries the flashing-light notice. `?button` shows the start screen (used by the tests).
+
 - Built in `HNY/` (the open workspace); the kit folder is left untouched.
 - ffmpeg and ffprobe come from the `ffmpeg-static` / `ffprobe-static` dev dependencies (no system install).
 - Glyph data lives in `src/core/glyphs.ts` (pure, testable); fireworks and lettering both use it.

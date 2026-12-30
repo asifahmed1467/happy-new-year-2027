@@ -29,6 +29,15 @@ const buttons = (page: Page) =>
 
 export function uiTests(): void {
   describe('start screen and accessibility', () => {
+    it('a visitor sees the film start by itself, with the flashing-light notice', async () => {
+      const s = await open('/?auto=1', PHONE);
+      await ready(s.page);
+      await s.page.waitForFunction(() => document.querySelector<HTMLElement>('.ui')?.dataset.state === 'playing');
+      await s.page.locator('.hint').waitFor();
+      expect(await s.page.locator('.hint').textContent()).toContain('Contains flashing light.');
+      expect(s.errors).toEqual([]);
+      await s.close();
+    });
     it('start screen text, canvas role and description', async () => {
       const s = await open('/', PHONE);
       await ready(s.page);

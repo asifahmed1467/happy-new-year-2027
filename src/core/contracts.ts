@@ -171,6 +171,8 @@ export interface AppApi {
   replay(): void;
   setMuted(muted: boolean): void;
   isMuted(): boolean;
+  /** false until the browser lets the page make sound, which may need a first touch */
+  hasSound(): boolean;
   /** launch a random shell under a point given in CSS pixels on the canvas (only after the end) */
   tap(cssX: number, cssY: number): void;
   reducedMotion: boolean;
