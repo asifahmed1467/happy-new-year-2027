@@ -17,7 +17,6 @@ import { createScenery } from './scenery';
 import { createLettering } from './lettering';
 import { createQuilt } from './post/quilt';
 import { createScore } from './audio/score';
-import { createSong, type Song } from './ui/song';
 import { createUI } from './ui';
 import { drawCaption, loadCaptionFonts } from './post/caption';
 
@@ -74,10 +73,7 @@ async function boot(): Promise<void> {
   await loadBackdrop();
   renderer.init();
 
-  // under `npm run dev` the local file plays instead; the export keeps the built-in music
-  const withSong = !!CONFIG.spotifyTrack && !import.meta.env.DEV && !exporting && !query.has('t');
-  let song: Song | null = null;
-  const score = createScore(shells, COMETS, withSong);
+  const score = createScore(shells, COMETS);
   const clock = createClock();
   let state: FilmState = 'waiting';
   let muted = false;
@@ -130,7 +126,6 @@ async function boot(): Promise<void> {
       clock.play();
       state = 'playing';
       score.play(fromT);
-      song?.play(fromT);
     },
     arm() {
       armed = true;
@@ -142,13 +137,11 @@ async function boot(): Promise<void> {
       clock.play();
       state = 'playing';
       score.play(clock.time());
-      song?.play(clock.time());
     },
     pause() {
       if (state !== 'playing' && state !== 'ended') return;
       clock.pause();
       score.pause();
-      song?.pause();
       state = 'paused';
     },
     replay() {
@@ -158,7 +151,6 @@ async function boot(): Promise<void> {
     setMuted(m) {
       muted = m;
       score.setMuted(m);
-      song?.setMuted(m);
     },
     isMuted: () => muted,
     tap(cssX, cssY) {
@@ -229,8 +221,6 @@ async function boot(): Promise<void> {
   }
 
   const ui = frozen === null ? createUI(app) : null;
-  // after the interface, so that the film's own buttons come first for the keyboard
-  if (withSong) song = createSong(CONFIG.spotifyTrack);
 
   // Midnight mode: a page opened before the film window starts by itself, tapped or not
   const live = query.get('live') === '1' && frozen === null;
